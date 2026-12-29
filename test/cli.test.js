@@ -20,18 +20,20 @@ const waitFor = async (check) => {
 
 describe('cli', { concurrency: 4 }, () => {
   let dir;
-  before(() => { dir = fs.mkdtempSync(path.join(os.tmpdir(), 'pomodoro-')); });
-  after(() => fs.rmSync(dir, { recursive: true, force: true }));
-
-  // A command that writes the timer details to a file, in any shell.
-  const saveDetails = (file) => {
-    const script = path.join(dir, 'save.js');
+  let script;
+  before(() => {
+    dir = fs.mkdtempSync(path.join(os.tmpdir(), 'pomodoro-'));
+    // Written only once: a command of another test may be reading it.
+    script = path.join(dir, 'save.js');
     fs.writeFileSync(script, `
       const { POMODORO_TYPE, POMODORO_MINUTES, POMODORO_TASK } = process.env;
       require('fs').writeFileSync(process.argv[2], [POMODORO_TYPE, POMODORO_MINUTES, POMODORO_TASK].join());
     `);
-    return `"${process.execPath}" "${script}" "${file}"`;
-  };
+  });
+  after(() => fs.rmSync(dir, { recursive: true, force: true }));
+
+  // A command that writes the timer details to a file, in any shell.
+  const saveDetails = (file) => `"${process.execPath}" "${script}" "${file}"`;
   const isWritten = (file) => () => fs.existsSync(file) && fs.readFileSync(file, 'utf8') !== '';
 
   it('prints the version', async () => {
