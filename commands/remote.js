@@ -29,8 +29,8 @@ const fail = (message, { quiet = false } = {}) => {
 };
 
 const showStatus = async ({ json = false } = {}) => {
-  // Status bars may show errors too, so only write them for people.
-  const quiet = !process.stderr.isTTY;
+  // Only people need the errors, not status bars or a shell prompt, which captures just stdout.
+  const quiet = !process.stdout.isTTY || !process.stderr.isTTY;
   try {
     const state = await request('status');
     if (!state) {

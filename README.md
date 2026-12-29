@@ -242,7 +242,7 @@ $ pomodoro-cli status
 
 `status --json` prints every detail, for scripts. When no timer runs, `status` prints nothing in a status bar and exits with code 1. See [Integrations](docs/integrations.md#show-the-timer-in-tmux) for tmux and shell prompts.
 
-With several timers running, these commands reach the one that started first.
+With several timers running, these commands reach only one of them. When it ends, another takes over within a few seconds. While a cycle waits for you with `--confirm`, `pause` starts the next timer, like the space key.
 
 ## Troubleshooting
 

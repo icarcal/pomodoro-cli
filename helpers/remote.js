@@ -5,8 +5,9 @@ const os = require('os');
 const path = require('path');
 const { setTimeout: sleep } = require('timers/promises');
 
-// Protocol: the client sends one line with a command, the timer answers with one line of JSON,
-// { "state": ... } or { "error": "..." }.
+// Protocol: the client sends one line, "<command> <deadline>", and the timer answers with one line of
+// JSON, { "state": ... } or { "error": "..." }. A suspended timer gets its commands when it is back,
+// so it ignores those whose deadline, in milliseconds since 1970, has passed.
 const COMMANDS = ['status', 'pause', 'skip'];
 const TIME_LIMIT = 2000;
 const MAX_REQUEST = 100;
@@ -128,7 +129,12 @@ const handleConnection = (socket, { getState, handlers }) => {
       socket.end(`${JSON.stringify(response)}\n`);
     }
   };
-  const run = (command) => {
+  const run = (line) => {
+    const [command, deadline] = line.split(' ');
+    if (deadline && Date.now() > Number(deadline)) {
+      answer({ error: 'The command came too late.' });
+      return;
+    }
     if (!COMMANDS.includes(command)) {
       answer({ error: 'Unknown command.' });
       return;
@@ -208,6 +214,33 @@ const serve = async (timer) => {
 };
 
 /**
+ * Serves this timer, and keeps trying while another one has the address. Returns a function that stops.
+ */
+const keepServing = (timer, interval = 3000) => {
+  let stopped = false;
+  let server;
+  let retry;
+
+  const attempt = async () => {
+    const started = await serve(timer);
+    if (stopped) {
+      started?.close();
+    } else if (started) {
+      server = started;
+    } else {
+      retry = setTimeout(attempt, interval).unref();
+    }
+  };
+  attempt();
+
+  return () => {
+    stopped = true;
+    clearTimeout(retry);
+    server?.close();
+  };
+};
+
+/**
  * Sends a command to the running timer. Resolves to its state after the command, to null when no
  * timer runs, or to undefined when the timer got the command and has no state left (the last timer
  * was skipped).
@@ -232,7 +265,7 @@ const request = (command) => new Promise((resolve, reject) => {
   socket.setEncoding('utf8');
   socket.on('connect', () => {
     connected = true;
-    socket.write(`${command}\n`);
+    socket.write(`${command} ${Date.now() + TIME_LIMIT}\n`);
   });
   socket.on('data', (data) => {
     response += data;
@@ -265,4 +298,4 @@ const request = (command) => new Promise((resolve, reject) => {
   socket.on('close', () => finish(resolve, command === 'skip' ? undefined : null));
 });
 
-module.exports = { getAddress, serve, request };
+module.exports = { getAddress, serve, keepServing, request };
