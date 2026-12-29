@@ -1,0 +1,105 @@
+'use strict';
+
+const assert = require('node:assert');
+const fs = require('fs');
+const os = require('os');
+const path = require('path');
+const { describe, it, before, after } = require('node:test');
+const { runCli } = require('./support/cli');
+const { version } = require('../package.json');
+
+const waitFor = async (check) => {
+  for (let i = 0; i < 100; i += 1) {
+    if (check()) {
+      return;
+    }
+    await new Promise((resolve) => { setTimeout(resolve, 100); });
+  }
+  throw new Error('Timed out');
+};
+
+describe('cli', { concurrency: 4 }, () => {
+  let dir;
+  before(() => { dir = fs.mkdtempSync(path.join(os.tmpdir(), 'pomodoro-')); });
+  after(() => fs.rmSync(dir, { recursive: true, force: true }));
+
+  // A command that writes the timer details to a file, in any shell.
+  const saveDetails = (file) => {
+    const script = path.join(dir, 'save.js');
+    fs.writeFileSync(script, `
+      const { POMODORO_TYPE, POMODORO_MINUTES, POMODORO_TASK } = process.env;
+      require('fs').writeFileSync(process.argv[2], [POMODORO_TYPE, POMODORO_MINUTES, POMODORO_TASK].join());
+    `);
+    return `"${process.execPath}" "${script}" "${file}"`;
+  };
+  const isWritten = (file) => () => fs.existsSync(file) && fs.readFileSync(file, 'utf8') !== '';
+
+  it('prints the version', async () => {
+    const { code, stdout } = await runCli(['--version']);
+    assert.strictEqual(code, 0);
+    assert.strictEqual(stdout.trim(), version);
+  });
+
+  it('shows one notification and exits when the timer ends', async () => {
+    const { code, stderr, notifications } = await runCli(['-t', '1', '--no-sound']);
+    assert.strictEqual(stderr, '');
+    assert.strictEqual(code, 0);
+    assert.strictEqual(notifications.length, 1);
+    assert.match(notifications[0].message, /Time's up/);
+    assert.strictEqual(notifications[0].sound, false);
+    assert.ok(fs.existsSync(notifications[0].icon));
+  });
+
+  it('shows the task in the notification', async () => {
+    const { notifications } = await runCli(['-t', '1', '--no-sound', '-a', 'write report']);
+    assert.match(notifications[0].title, /write report/);
+  });
+
+  it('runs the start and end commands with the timer details', async () => {
+    const start = path.join(dir, 'start');
+    const end = path.join(dir, 'end');
+    const { code } = await runCli(['-t', '1', '--no-sound', '-a', 'email',
+      '--start-command', saveDetails(start), '--end-command', saveDetails(end)]);
+    assert.strictEqual(code, 0);
+    await waitFor(isWritten(start));
+    await waitFor(isWritten(end));
+    assert.strictEqual(fs.readFileSync(start, 'utf8'), 'timer,1,email');
+    assert.strictEqual(fs.readFileSync(end, 'utf8'), 'timer,1,email');
+  });
+
+  it('keeps going when the sound player cannot start', async () => {
+    const { code, stderr, notifications } = await runCli(['-t', '1', '--player-binary', 'no-such-player']);
+    assert.strictEqual(code, 0);
+    assert.match(stderr, /Could not play the sound: .*ENOENT/);
+    assert.strictEqual(notifications.length, 1);
+  });
+
+  for (const value of ['abc', '0', '-5', '1.5', '10min']) {
+    it(`rejects "${value}" as a time`, async () => {
+      const { code, stderr } = await runCli([`--timer=${value}`]);
+      assert.strictEqual(code, 1);
+      assert.match(stderr, /whole number of minutes/);
+    });
+  }
+
+  for (const value of ['nope', 'constructor']) {
+    it(`rejects "${value}" as a color`, async () => {
+      const { code, stderr } = await runCli(['-c', value]);
+      assert.strictEqual(code, 1);
+      assert.match(stderr, /Try red/);
+    });
+  }
+
+  // Windows cannot send SIGINT to another process.
+  it('runs the interrupt command on Ctrl+C', { skip: process.platform === 'win32' }, async () => {
+    const started = path.join(dir, 'interrupt-started');
+    const interrupted = path.join(dir, 'interrupted');
+    const { code, notifications } = await runCli(['-t', '1000', '--no-sound',
+      '--start-command', saveDetails(started), '--interrupt-command', saveDetails(interrupted)], {
+      onStart: (child) => waitFor(isWritten(started)).then(() => child.kill('SIGINT')),
+    });
+    assert.strictEqual(code, 130);
+    assert.strictEqual(notifications.length, 0);
+    assert.strictEqual(fs.readFileSync(interrupted, 'utf8'), 'timer,1000,');
+  });
+});

@@ -8,10 +8,16 @@ on:
 
 permissions:
   contents: read
-  id-token: write # npm trusted publishing, so no token is stored
 
 jobs:
+  test:
+    uses: ./.github/workflows/test.yml
+
   publish:
+    needs: test
+    permissions:
+      contents: read
+      id-token: write # npm trusted publishing, so no token is stored
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
