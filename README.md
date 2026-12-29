@@ -22,7 +22,8 @@ Work 1/4  07:30 [=========                     ] 25:00  17:30 left, ends 14:32
 - Pause, extend, skip and quit with one key
 - Themes, custom bar characters and a big clock that fills the terminal
 - An idea for each break, such as stretching or drinking water
-- Stats of your finished pomodoros: today, this week and your streak
+- Stats of your finished pomodoros, with a daily goal, a calendar of your year and CSV export
+- A task list with estimates
 - Your own defaults in a settings file
 - Desktop notification when the time is up, on Windows, macOS and Linux
 - Built-in sounds for work, breaks and custom timers, or your own sound file
@@ -52,6 +53,7 @@ npx pomodoro-cli
 | `pomodoro-cli -t 45` | 45 minutes, or any whole number |
 | `pomodoro-cli --cycle` | Work and breaks, one after the other, until you quit |
 | `pomodoro-cli stats` | Show your finished pomodoros |
+| `pomodoro-cli task` | Show your task list |
 
 ### Keys
 
@@ -72,6 +74,7 @@ npx pomodoro-cli
 | `--cycle` | Alternate work and breaks until you quit; `-t` sets the work time |
 | `--rounds <number>` | Work sessions before a long break, with `--cycle` (default: 4) |
 | `-a, --add-task <task>` | Show what you are working on, next to the bar and in the notification |
+| `--task <id>` | Work on a task from your [list](#tasks) |
 | `--confirm` | Wait for a key before each new timer, with `--cycle` |
 | `--theme <name>` | Color and bar in one: `classic`, `tomato`, `blocks`, `forest`, `ocean` or `rainbow` |
 | `--big` | Fill the terminal with a big clock |
@@ -169,6 +172,7 @@ Put your own defaults in `.pomodororc.json` in your home folder. Every setting i
 | `work`, `shortBreak`, `longBreak` | Minutes |
 | `rounds` | Work sessions before a long break, with `--cycle` |
 | `confirm` | `true` to wait for a key before each new timer, with `--cycle`; `--no-confirm` turns it off once |
+| `goal` | Pomodoros you want to finish per day, shown next to the bar and in the stats; needs the history |
 | `theme` | Color and bar in one, like `--theme`; `color` and `bar` win over it |
 | `big` | `true` for the big clock; `--no-big` turns it off once |
 | `color` | Progress bar color, or two such as `"green,gray"` |
@@ -193,7 +197,35 @@ This week by task
   email         1  25m
 ```
 
+A chart of the last 7 days follows. There are two other views:
+
+```sh
+pomodoro-cli stats --year               # calendar of the last year
+pomodoro-cli stats --csv > history.csv  # every session, for a spreadsheet
+```
+
 Every work session or `-t` timer that reaches the end counts; breaks and skipped timers do not. The data stays on your computer, in `.pomodoro-history.jsonl` in your home folder. Delete that file to start over.
+
+## Tasks
+
+```
+$ pomodoro-cli task add write report --estimate 4
+Added 1: write report
+$ pomodoro-cli --cycle --task 1
+$ pomodoro-cli task
+1  write report  2/4
+
+Start one with: pomodoro-cli --task <id>
+```
+
+| Command | Description |
+|---|---|
+| `task add <name>` | Add a task; `-e, --estimate <number>` sets the pomodoros you expect |
+| `task list` | Show unfinished tasks and the pomodoros spent on them; `--all` includes finished ones |
+| `task done <id>` | Mark a task as finished |
+| `task remove <id>` | Delete a task; its history stays |
+
+The list is in `.pomodoro-tasks.json` in your home folder. To work on something without adding it, use `-a "write report"`.
 
 ## Troubleshooting
 
