@@ -14,6 +14,8 @@ let isBig = false;
 let isSuspended = false;
 let lastLine;
 let restoresOnExit = false;
+// Shown on the normal screen later, because the big clock paints over everything.
+let errors = [];
 
 const setTitle = (title) => {
   if (hasTitle) {
@@ -25,6 +27,8 @@ const leaveBig = () => {
   if (isBig) {
     isBig = false;
     stream.write(LEAVE_BIG);
+    errors.forEach((text) => console.error(text));
+    errors = [];
   }
 };
 
@@ -34,10 +38,16 @@ const restoreOnExit = () => {
   }
   restoresOnExit = true;
   process.on('exit', leaveBig);
-  // These end the app without an "exit" event. Windows never sends them to a process that can still draw.
-  if (process.platform !== 'win32') {
+  // These end the app without an "exit" event.
+  if (process.platform === 'win32') {
+    process.once('SIGBREAK', () => process.exit(149));
+  } else {
     ['SIGTERM', 'SIGHUP'].forEach((signal) => process.once(signal, () => {
       leaveBig();
+      // Node only does this itself while nobody listens to the signal.
+      if (process.stdin.isTTY) {
+        process.stdin.setRawMode(false);
+      }
       process.kill(process.pid, signal);
     }));
   }
@@ -56,7 +66,7 @@ const drawBig = (details, note) => {
   if (isSuspended) {
     return;
   }
-  const lines = renderBigClock({ ...details, note, height: stream.rows || 24 }) || [lastLine];
+  const lines = renderBigClock({ ...details, note: errors.at(-1) || note, height: stream.rows || 24 }) || [lastLine];
 
   enterBig();
   // Painting over the old lines, instead of clearing the screen first, avoids flicker.
@@ -135,4 +145,15 @@ const print = (text) => {
   }
 };
 
-module.exports = { draw, endLine, suspend, resume, print };
+/**
+ * Reports a problem without losing it behind the big clock.
+ */
+const error = (text) => {
+  if (isBig) {
+    errors.push(text);
+  } else {
+    console.error(text);
+  }
+};
+
+module.exports = { draw, endLine, suspend, resume, print, error };

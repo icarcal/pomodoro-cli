@@ -80,4 +80,4 @@ const listenForKeys = (handlers, { onSuspend, onResume }) => {
   };
 };
 
-module.exports = listenForKeys;
+module.exports = { isForeground, listenForKeys };

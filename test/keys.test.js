@@ -13,11 +13,13 @@ const hasTerminal = process.platform !== 'win32' && spawnSync('python3', ['--ver
 
 /**
  * Runs the CLI in a real terminal. Each step is [pattern to wait for, keys to type].
+ * `shell` is a script that runs the CLI as "$@", and `prepare` fills the home folder.
  */
-const runInTerminal = (steps, args, speed) => new Promise((resolve, reject) => {
+const runInTerminal = (steps, args, speed, { shell = '"$@"', prepare = () => {} } = {}) => new Promise((resolve, reject) => {
   const home = fs.mkdtempSync(path.join(os.tmpdir(), 'pomodoro-'));
   const notifications = path.join(home, 'notifications');
-  execFile('python3', [path.join(__dirname, 'support/terminal.py'), JSON.stringify(steps),
+  prepare(home);
+  execFile('python3', [path.join(__dirname, 'support/terminal.py'), JSON.stringify(steps), 'sh', '-c', shell, 'sh',
     process.execPath, '-r', path.join(__dirname, 'support/fast.js'), 'index.js', '--no-sound', ...args], {
     cwd: ROOT,
     env: { ...process.env, HOME: home, NOTIFICATIONS: notifications, SPEED: String(speed), TERM: 'xterm' },
@@ -107,6 +109,39 @@ describe('keys', { skip: !hasTerminal, concurrency: 4 }, () => {
     assert.ok(raw.includes('\x1b[?1049h'));
     assert.ok(raw.lastIndexOf('\x1b[?1049l') > raw.lastIndexOf('\x1b[?1049h'));
     assert.ok(raw.lastIndexOf('\x1b[?25h') > raw.lastIndexOf('\x1b[?25l'));
+  });
+
+  it('leaves a working terminal when the big clock is killed', async () => {
+    const { raw } = await runInTerminal([], ['-t', '100', '--big', '--start-command', 'sleep 2; kill $PPID'], 1, { shell: '"$@"; stty -a' });
+    const settings = raw.slice(raw.lastIndexOf('\x1b[?1049l'));
+    assert.ok(raw.includes('\x1b[?1049h'));
+    assert.match(settings, /[^-]icanon/);
+    assert.match(settings, /[^-]isig/);
+    assert.match(settings, /[^-]echo\b/);
+  });
+
+  it('shows errors after the big clock closes', async () => {
+    const { raw } = await runInTerminal([['Could not save the session', 'q']], ['-t', '1', '--cycle', '--big'], 60, {
+      prepare: (home) => fs.mkdirSync(path.join(home, '.pomodoro-history.jsonl')),
+    });
+    assert.match(raw.slice(raw.lastIndexOf('\x1b[?1049l')), /Could not save the session/);
+  });
+
+  it('does not open the big clock from the background', async () => {
+    const { raw, text } = await runInTerminal([], ['-t', '100', '--big'], 1, { shell: 'set -m; "$@" & sleep 2; kill $!; wait' });
+    assert.match(text, /left/);
+    assert.ok(!raw.includes('\x1b[?1049h'));
+  });
+
+  it('does not run the interrupt command for a timer that has not started', async () => {
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'pomodoro-'));
+    const file = path.join(dir, 'interrupted');
+    const { code } = await runInTerminal([['Press space to start', 'q']],
+      ['-t', '1', '--cycle', '--confirm', '--interrupt-command', `touch "${file}"`], 100);
+    const interrupted = fs.existsSync(file);
+    fs.rmSync(dir, { recursive: true });
+    assert.strictEqual(code, '0');
+    assert.strictEqual(interrupted, false);
   });
 
   it('uses a theme, and an exact bar wins over it', async () => {

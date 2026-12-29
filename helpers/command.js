@@ -1,5 +1,6 @@
 const { spawn } = require('child_process');
 const { withTimeLimit } = require('./time');
+const screen = require('./screen');
 
 const isWindows = process.platform === 'win32';
 const running = new Set();
@@ -23,7 +24,7 @@ const runCommand = (command, { type, minutes, task }) => {
       }),
     });
     child.on('error', (err) => {
-      console.error(`Could not run "${command}": ${err.message}`);
+      screen.error(`Could not run "${command}": ${err.message}`);
       resolve();
     });
     child.on('close', resolve);
