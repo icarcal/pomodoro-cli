@@ -129,6 +129,16 @@ describe('renderBar', () => {
     }
   });
 
+  it('keeps emoji whole in every color', () => {
+    for (const color of ['green', 'bgBlue', 'rainbow', 'zebra', 'america', 'random']) {
+      // Half an emoji only becomes visible as an error when it is written as UTF-8.
+      const written = Buffer.from(renderBar({
+        elapsed: 450, total: 1500, endsAt: new Date(), color, bar: '👩‍💻·', task: '🍅', width: 60,
+      })).toString();
+      assert.match(stripVTControlCharacters(written), /^🍅 {2}07:30 \[(👩‍💻)+·+\] 25:00$/u, color);
+    }
+  });
+
   it('fits the width with any task', () => {
     for (const task of ['email', 'a very long task name that cannot fit in here', '🍅🍅🍅🍅🍅🍅🍅🍅🍅🍅', '日本語の長いタスクの名前です']) {
       assert.strictEqual(textWidth(render({ task })), 40, task);

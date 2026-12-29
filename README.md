@@ -114,6 +114,8 @@ pomodoro-cli --bar "█░"    # [████████░░░░░░░�
 pomodoro-cli --bar "🍅·"   # [🍅🍅🍅🍅············]
 ```
 
+The color applies to the whole line. Emoji keep their own colors.
+
 Use your own sound, with a specific player:
 
 ```sh
