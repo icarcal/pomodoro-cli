@@ -20,6 +20,14 @@ const splitCharacters = (text) => [...segmenter.segment(text)].map(({ segment })
 const isWide = (char) => /[\p{Emoji_Presentation}\ufe0f\u1100-\u115f\u2e80-\ua4cf\uac00-\ud7a3\uf900-\ufaff\uff00-\uff60]/u.test(char);
 const textWidth = (text) => splitCharacters(text).reduce((sum, char) => sum + (isWide(char) ? 2 : 1), 0);
 
+const colorize = (text, name) => {
+  if (Object.hasOwn(colors.maps, name)) {
+    // Rainbow and similar color each character. The library would cut emoji in half.
+    return splitCharacters(text).map(colors.maps[name]).join('');
+  }
+  return colors[name](text);
+};
+
 const isBar = (text) => {
   const characters = splitCharacters(text);
   // Control, invisible and combining characters would break the line.
@@ -89,7 +97,7 @@ const renderBar = ({ elapsed, total, paused, endsAt, label, task, color, bar, wi
 
   space = Math.max(0, showStatus ? space - textWidth(status) : space);
 
-  return colors[color](`${start}${drawBar(bar, space, elapsed / total)}${end}${showStatus ? status : ''}`);
+  return colorize(`${start}${drawBar(bar, space, elapsed / total)}${end}${showStatus ? status : ''}`, color);
 };
 
 module.exports = { isColor, parseColor, isBar, parseBar, renderBar, textWidth, cleanText };
