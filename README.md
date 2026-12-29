@@ -4,6 +4,8 @@ Simple timer for [pomodoro technique]
 
 [pomodoro technique]: <http://pomodorotechnique.com/>
 
+Requires Node.js 22.22.2+, 24.15+ or 26+.
+
 ```
   Usage: index Pomodoro cli - a simple pomodoro for terminal
 

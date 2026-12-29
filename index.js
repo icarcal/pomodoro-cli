@@ -6,9 +6,10 @@ const path = require('path');
 const notifier = require('node-notifier');
 const progress = require('progress');
 const colors = require('colors');
-const program = require('commander');
+const { program } = require('commander');
 const pomodoro = require('./models/pomodoro');
 const { spawn } = require('child_process');
+const { version } = require('./package.json');
 
 const APP = {
   getPomodoroType: ({ shortbreak, longbreak, timer }) => {
@@ -32,7 +33,7 @@ const APP = {
 }
 
 program
-  .version(process.env.npm_package_version)
+  .version(version)
   .usage('Pomodoro cli - a simple pomodoro for terminal')
   .option('-s, --shortbreak', 'Add short break timer')
   .option('-l, --longbreak', 'Add long break timer')
@@ -44,25 +45,28 @@ program
   .option('--interrupt-command <filepath>', 'Execute a shell command prior to exiting from a SIGINT signal. WARNING: The command is passed directly to a shell with the same user permissions this program runs under -- use with caution!')
   .option('-c, --progress-color <color>', 'Color of the progress bar, as a valid colors.js text color', 'red')
   .option('-a, --add-task <task>', 'Add a new task', 'task')
+  .allowExcessArguments()
   .parse(process.argv);
 
+const options = program.opts();
+
 const playerArgs = {};
-if (program.playerBinary) {
-  playerArgs.player = program.playerBinary;
+if (options.playerBinary) {
+  playerArgs.player = options.playerBinary;
 }
 const player = require('play-sound')(playerArgs);
 
 const init = () => {
 
-  if (program.startCommand) {
-    runCommand(program.startCommand);
+  if (options.startCommand) {
+    runCommand(options.startCommand);
   }
 
-  const pomodoroType = APP.getPomodoroType(program);
+  const pomodoroType = APP.getPomodoroType(options);
 
-  pomodoro.setConfig(pomodoroType, program.timer);
+  pomodoro.setConfig(pomodoroType, options.timer);
 
-  var bar = new progress(':timerFrom [:bar] :timerTo'[program.progressColor], {
+  var bar = new progress(':timerFrom [:bar] :timerTo'[options.progressColor], {
     complete: '=',
     incomplete: ' ',
     width: process.stdout.columns,
@@ -72,13 +76,13 @@ const init = () => {
     callback: notify
   });
 
-  if (program.interruptCommand) {
+  if (options.interruptCommand) {
     process.on('SIGINT', function() {
       const callback = function(_code) {
         // 130 is the exit code for SIGINT.
         process.exit(130);
       }
-      runCommand(program.interruptCommand, callback);
+      runCommand(options.interruptCommand, callback);
     });
   }
 
@@ -101,17 +105,17 @@ const notify = () => {
     title: 'Pomodoro Cli',
     message: pomodoro.getMessage(),
     icon: path.join(__dirname, 'images/pomodoro.png'),
-    sound: program.playSound ? 'false' : 'true',
+    sound: options.playSound ? 'false' : 'true',
   });
-  if (program.playSound) {
-    player.play(program.playSound, function(err) {
+  if (options.playSound) {
+    player.play(options.playSound, function(err) {
       if (err) {
         throw err;
       }
     });
   }
-  if (program.endCommand) {
-    runCommand(program.endCommand);
+  if (options.endCommand) {
+    runCommand(options.endCommand);
   }
   process.exit(0);
 
