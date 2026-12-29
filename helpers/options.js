@@ -1,5 +1,5 @@
 const fs = require('fs');
-const { isColor } = require('./bar');
+const { isBar, isColor } = require('./bar');
 const { SettingsError, loadSettings } = require('./settings');
 
 /**
@@ -8,7 +8,7 @@ const { SettingsError, loadSettings } = require('./settings');
 const getOptions = (program) => {
   let settings;
   try {
-    settings = loadSettings(undefined, { isColor });
+    settings = loadSettings(undefined, { isBar, isColor });
   } catch (err) {
     if (err instanceof SettingsError) {
       program.error(err.message);
@@ -30,7 +30,7 @@ const getOptions = (program) => {
     options.playSound = typeof sound === 'string' ? sound : undefined;
   }
   prefer('progressColor', settings.color);
-  ['rounds', 'playerBinary', 'startCommand', 'endCommand', 'interruptCommand']
+  ['bar', 'rounds', 'playerBinary', 'startCommand', 'endCommand', 'interruptCommand']
     .forEach((name) => prefer(name, settings[name]));
 
   // Some players also accept a URL.

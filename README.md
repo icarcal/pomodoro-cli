@@ -70,6 +70,7 @@ npx pomodoro-cli
 | `--rounds <number>` | Work sessions before a long break, with `--cycle` (default: 4) |
 | `-a, --add-task <task>` | Show what you are working on, next to the bar and in the notification |
 | `-c, --progress-color <color>` | Progress bar color, from the [colors.js text colors](https://github.com/Marak/colors.js#text-colors) (default: `red`) |
+| `-b, --bar <characters>` | Progress bar characters: filled and empty, with an optional tip between them (default: `"= "`) |
 | `-p, --play-sound <filepath>` | Play your own sound file when the timer ends, instead of the built-in one |
 | `--no-sound` | Do not play any sound |
 | `--player-binary <name>` | Program that plays the sound (default: the first supported one found) |
@@ -104,6 +105,15 @@ Take a short break with a green bar:
 pomodoro-cli -s -c green
 ```
 
+Change the characters of the bar:
+
+```sh
+pomodoro-cli --bar "#-"    # [########------------]
+pomodoro-cli --bar "=>-"   # [=======>------------]
+pomodoro-cli --bar "█░"    # [████████░░░░░░░░░░░░]
+pomodoro-cli --bar "🍅·"   # [🍅🍅🍅🍅············]
+```
+
 Use your own sound, with a specific player:
 
 ```sh
@@ -123,6 +133,7 @@ Put your own defaults in `.pomodororc.json` in your home folder. Every setting i
   "longBreak": 20,
   "rounds": 3,
   "color": "green",
+  "bar": "█░",
   "sound": "~/sounds/bell.mp3"
 }
 ```
@@ -132,6 +143,7 @@ Put your own defaults in `.pomodororc.json` in your home folder. Every setting i
 | `work`, `shortBreak`, `longBreak` | Minutes |
 | `rounds` | Work sessions before a long break, with `--cycle` |
 | `color` | Progress bar color |
+| `bar` | Progress bar characters, like `--bar` |
 | `sound` | `false` for no sound, or the path to your own sound file |
 | `playerBinary` | Program that plays the sound |
 | `startCommand`, `endCommand`, `interruptCommand` | Shell commands, like the options with the same names |

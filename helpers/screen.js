@@ -14,7 +14,7 @@ const setTitle = (title) => {
  * Draws the timer on the current line, and the time left in the title of the terminal tab.
  * Does nothing when the output is not a terminal.
  */
-const draw = (timer, { label, task, color }) => {
+const draw = (timer, { label, task, color, bar }) => {
   if (!stream.isTTY) {
     return;
   }
@@ -26,6 +26,7 @@ const draw = (timer, { label, task, color }) => {
     label,
     task,
     color,
+    bar,
     // Writing in the last column makes some terminals wrap.
     width: (stream.columns || 80) - 1,
   });

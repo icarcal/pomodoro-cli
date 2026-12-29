@@ -4,7 +4,7 @@
 const { program, Option } = require('commander');
 const showStats = require('./commands/stats');
 const start = require('./commands/start');
-const { parseColor } = require('./helpers/bar');
+const { parseBar, parseColor } = require('./helpers/bar');
 const getOptions = require('./helpers/options');
 const { parseWholeNumber } = require('./helpers/time');
 const { version } = require('./package.json');
@@ -23,6 +23,7 @@ program
   .option('--rounds <number>', 'Work sessions before a long break, with --cycle', parseWholeNumber, 4)
   .option('-a, --add-task <task>', 'Show what you are working on')
   .option('-c, --progress-color <color>', 'Color of the progress bar', parseColor, 'red')
+  .option('-b, --bar <characters>', 'Characters of the progress bar: filled and empty, with an optional tip between them', parseBar, '= ')
   .option('-p, --play-sound <filepath>', 'Play your own sound file at the end, instead of the built-in one')
   .option('--no-sound', 'Do not play any sound')
   .option('--player-binary <name>', 'Program that plays the sound (default: the first one found)')

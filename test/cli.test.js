@@ -188,6 +188,15 @@ describe('cli', { concurrency: 4 }, () => {
     assert.match(stderr, /Could not play the sound: .*EINVAL/);
   });
 
+  it('rejects a bar with the wrong number of characters', async () => {
+    const { code, stderr } = await runCli(['--bar', '=']);
+    assert.strictEqual(code, 1);
+    assert.match(stderr, /Use 2 characters/);
+    const fromFile = await runCli([], settings({ bar: '====' }));
+    assert.strictEqual(fromFile.code, 1);
+    assert.match(fromFile.stderr, /"bar" must be 2 characters/);
+  });
+
   // Windows cannot send SIGINT to another process.
   it('runs the interrupt command on Ctrl+C', { skip: process.platform === 'win32' }, async () => {
     const started = path.join(dir, 'interrupt-started');
