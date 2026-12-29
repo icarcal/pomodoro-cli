@@ -6,7 +6,7 @@ const Timer = require('../models/timer');
 const { cleanText } = require('../helpers/bar');
 const { isForeground, listenForKeys } = require('../helpers/keys');
 const notify = require('../helpers/notification');
-const { serve } = require('../helpers/remote');
+const { keepServing } = require('../helpers/remote');
 const { runCommand, waitForCommands } = require('../helpers/command');
 const screen = require('../helpers/screen');
 
@@ -124,8 +124,7 @@ const start = (options) => {
   });
 
   const quit = async (exitCode) => {
-    closing = true;
-    stopListening();
+    close();
     current.stop();
     if (options.interruptCommand && !current.getProgress().waiting) {
       await runCommand(options.interruptCommand, commandDetails(current.pomodoro));
@@ -148,7 +147,7 @@ const start = (options) => {
   const whileOpen = (action) => () => (closing ? null : action());
 
   // Lets `status`, `pause` and `skip` reach this timer from another terminal.
-  serve({
+  const stopServing = keepServing({
     getState: whileOpen(() => ({
       ...commandDetails(current.pomodoro),
       label: current.pomodoro.label,
@@ -166,6 +165,13 @@ const start = (options) => {
     if (stopKeys) {
       stopKeys();
     }
+  };
+
+  // Another timer can be reached from now on, even if this one still plays its sound.
+  const close = () => {
+    closing = true;
+    stopListening();
+    stopServing();
   };
 
   const main = async () => {
@@ -213,8 +219,7 @@ const start = (options) => {
         notified = notify({ ...pomodoro, message }, options);
       }
     }
-    closing = true;
-    stopListening();
+    close();
     await Promise.all([notified, waitForCommands()]);
     process.exit(0);
   };

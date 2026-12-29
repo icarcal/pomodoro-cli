@@ -21,7 +21,7 @@ set -g status-interval 5
 set -g status-right '#(pomodoro-cli status)'
 ```
 
-The same command works in a shell prompt or an editor's status bar. It starts Node each time, so refresh every few seconds, not on every key press.
+The same command works in a shell prompt or an editor's status bar. It starts Node each time, so refresh every few seconds, not on every key press. tmux replaces its own formats, such as `#[fg=red]`, when a task name contains them.
 
 ## Pause music during breaks
 
