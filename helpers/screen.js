@@ -51,12 +51,12 @@ const enterBig = () => {
   }
 };
 
-const drawBig = (details) => {
+const drawBig = (details, note) => {
   lastLine = renderBar(details);
   if (isSuspended) {
     return;
   }
-  const lines = renderBigClock({ ...details, height: stream.rows || 24 }) || [lastLine];
+  const lines = renderBigClock({ ...details, note, height: stream.rows || 24 }) || [lastLine];
 
   enterBig();
   // Painting over the old lines, instead of clearing the screen first, avoids flicker.
@@ -68,7 +68,7 @@ const drawBig = (details) => {
  * and the time left in the title of the terminal tab.
  * Does nothing when the output is not a terminal.
  */
-const draw = (timer, { label, task, color, bar, big }) => {
+const draw = (timer, { label, task, color, bar, big, note }) => {
   if (!stream.isTTY) {
     return;
   }
@@ -87,7 +87,7 @@ const draw = (timer, { label, task, color, bar, big }) => {
   const left = formatTime(timer.total - Math.floor(timer.elapsed));
 
   if (big && canDrawBig) {
-    drawBig(details);
+    drawBig(details, note);
   } else {
     stream.write(`\r${renderBar(details)}\x1b[K`);
   }
@@ -126,8 +126,11 @@ const resume = () => {
   isSuspended = false;
 };
 
+/**
+ * Prints a line above the timer. The big clock would paint over it, so there use `note` instead.
+ */
 const print = (text) => {
-  if (stream.isTTY) {
+  if (stream.isTTY && !isBig) {
     stream.write(`${text}\n`);
   }
 };

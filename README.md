@@ -19,7 +19,9 @@ Work 1/4  07:30 [=========                     ] 25:00  17:30 left, ends 14:32
 
 - Full pomodoro cycles: work, short breaks, and a long break after every 4 rounds
 - Progress bar with the time left, which also shows in the title of the terminal tab
-- Pause, skip and quit with one key
+- Pause, extend, skip and quit with one key
+- Themes, custom bar characters and a big clock that fills the terminal
+- An idea for each break, such as stretching or drinking water
 - Stats of your finished pomodoros: today, this week and your streak
 - Your own defaults in a settings file
 - Desktop notification when the time is up, on Windows, macOS and Linux
@@ -56,6 +58,7 @@ npx pomodoro-cli
 | Key | Action |
 |---|---|
 | <kbd>space</kbd> | Pause or resume |
+| <kbd>+</kbd> | Add 5 minutes |
 | <kbd>s</kbd> | Skip to the end of this timer, without a notification |
 | <kbd>q</kbd> or <kbd>Ctrl</kbd>+<kbd>C</kbd> | Quit |
 
@@ -69,7 +72,10 @@ npx pomodoro-cli
 | `--cycle` | Alternate work and breaks until you quit; `-t` sets the work time |
 | `--rounds <number>` | Work sessions before a long break, with `--cycle` (default: 4) |
 | `-a, --add-task <task>` | Show what you are working on, next to the bar and in the notification |
-| `-c, --progress-color <color>` | Progress bar color, from the [colors.js text colors](https://github.com/Marak/colors.js#text-colors) (default: `red`) |
+| `--confirm` | Wait for a key before each new timer, with `--cycle` |
+| `--theme <name>` | Color and bar in one: `classic`, `tomato`, `blocks`, `forest`, `ocean` or `rainbow` |
+| `--big` | Fill the terminal with a big clock |
+| `-c, --progress-color <color>` | Color of the timer, or two for the filled and empty parts, such as `green,gray`, from the [colors.js text colors](https://github.com/Marak/colors.js#text-colors) (default: `red`) |
 | `-b, --bar <characters>` | Progress bar characters: filled and empty, with an optional tip between them (default: `"= "`) |
 | `-p, --play-sound <filepath>` | Play your own sound file when the timer ends, instead of the built-in one |
 | `--no-sound` | Do not play any sound |
@@ -114,7 +120,25 @@ pomodoro-cli --bar "█░"    # [████████░░░░░░░�
 pomodoro-cli --bar "🍅·"   # [🍅🍅🍅🍅············]
 ```
 
-The color applies to the whole line. Emoji keep their own colors.
+One color applies to the whole line. With two, the second is for the empty part of the bar. Emoji keep their own colors.
+
+Fill the screen with a big clock:
+
+```sh
+pomodoro-cli --cycle --big --theme blocks
+```
+
+```
+                      Work 1/4  write report
+
+                  ██    ██████      ██████  ██████
+                ████        ██  ██      ██  ██  ██
+                  ██        ██      ██████  ██  ██
+                  ██        ██  ██      ██  ██  ██
+                ██████      ██      ██████  ██████
+
+07:30 [███████████░░░░░░░░░░░░░░░░░░░] 25:00  17:30 left, ends 14:32
+```
 
 Use your own sound, with a specific player:
 
@@ -144,11 +168,15 @@ Put your own defaults in `.pomodororc.json` in your home folder. Every setting i
 |---|---|
 | `work`, `shortBreak`, `longBreak` | Minutes |
 | `rounds` | Work sessions before a long break, with `--cycle` |
-| `color` | Progress bar color |
+| `confirm` | `true` to wait for a key before each new timer, with `--cycle` |
+| `theme` | Color and bar in one, like `--theme`; `color` and `bar` win over it |
+| `big` | `true` for the big clock |
+| `color` | Progress bar color, or two such as `"green,gray"` |
 | `bar` | Progress bar characters, like `--bar` |
 | `sound` | `false` for no sound, or the path to your own sound file |
 | `playerBinary` | Program that plays the sound |
 | `startCommand`, `endCommand`, `interruptCommand` | Shell commands, like the options with the same names |
+| `breakIdeas` | `false` for no break ideas, or your own list such as `["stretch", "drink water"]` |
 | `history` | `false` to stop saving finished pomodoros |
 
 ## Stats

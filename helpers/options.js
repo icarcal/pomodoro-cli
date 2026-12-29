@@ -1,5 +1,6 @@
 const fs = require('fs');
 const { isBar, isColor } = require('./bar');
+const { isTheme, themes } = require('./themes');
 const { SettingsError, loadSettings } = require('./settings');
 
 /**
@@ -8,7 +9,7 @@ const { SettingsError, loadSettings } = require('./settings');
 const getOptions = (program) => {
   let settings;
   try {
-    settings = loadSettings(undefined, { isBar, isColor });
+    settings = loadSettings(undefined, { isBar, isColor, isTheme });
   } catch (err) {
     if (err instanceof SettingsError) {
       program.error(err.message);
@@ -29,8 +30,13 @@ const getOptions = (program) => {
     prefer('sound', typeof sound === 'string' ? true : sound);
     options.playSound = typeof sound === 'string' ? sound : undefined;
   }
-  prefer('progressColor', settings.color);
-  ['bar', 'confirm', 'rounds', 'playerBinary', 'startCommand', 'endCommand', 'interruptCommand']
+  // A theme on the command line replaces the look in the settings file. In the same place,
+  // an exact color or bar wins over the theme.
+  const theme = themes[options.theme || settings.theme] || {};
+  const look = options.theme ? theme : { ...theme, ...settings };
+  prefer('progressColor', look.color);
+  prefer('bar', look.bar);
+  ['big', 'confirm', 'rounds', 'playerBinary', 'startCommand', 'endCommand', 'interruptCommand']
     .forEach((name) => prefer(name, settings[name]));
 
   // Some players also accept a URL.

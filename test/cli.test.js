@@ -195,6 +195,13 @@ describe('cli', { concurrency: 4 }, () => {
     assert.match(stderr, /Could not play the sound: .*EINVAL/);
   });
 
+  it('lists the themes when the name is wrong', async () => {
+    const { code, stderr } = await runCli(['--theme', 'nope']);
+    assert.strictEqual(code, 1);
+    assert.match(stderr, /tomato/);
+    assert.match((await runCli([], settings({ theme: 'nope' }))).stderr, /"theme" must be/);
+  });
+
   it('rejects a bar with the wrong number of characters', async () => {
     const { code, stderr } = await runCli(['--bar', '=']);
     assert.strictEqual(code, 1);

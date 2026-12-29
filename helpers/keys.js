@@ -16,9 +16,10 @@ const isForeground = () => {
 
 /**
  * Calls the handler of each key as it is pressed: { space: pause, s: skip, ... }.
+ * `onSuspend` runs before Ctrl+Z suspends the app, and `onResume` when it is back.
  * Returns a function that stops listening, or null when there is no keyboard to listen to.
  */
-const listenForKeys = (handlers) => {
+const listenForKeys = (handlers, { onSuspend, onResume }) => {
   const { stdin } = process;
 
   if (!stdin.isTTY || !process.stderr.isTTY || !isForeground()) {
@@ -39,6 +40,7 @@ const listenForKeys = (handlers) => {
     c: () => process.emit('SIGINT'),
     z: () => {
       if (process.platform !== 'win32') {
+        onSuspend();
         release();
         // 0 is the whole process group, which includes a parent such as npx.
         process.kill(0, 'SIGTSTP');
@@ -60,6 +62,7 @@ const listenForKeys = (handlers) => {
   };
   const onContinue = () => {
     if (isForeground()) {
+      onResume();
       listen();
     }
   };

@@ -25,12 +25,17 @@ const RULES = {
   rounds: { isValid: isPositiveInteger, expected: 'a whole number, 1 or more' },
   color: {
     isValid: (value, { isColor }) => isText(value) && (!isColor || isColor(value)),
-    expected: 'the name of a color, such as "red"',
+    expected: 'the name of a color, such as "red", or two, such as "green,gray"',
   },
   bar: {
     isValid: (value, { isBar }) => isText(value) && (!isBar || isBar(value)),
     expected: '2 characters, filled and empty, such as "#-", or 3 with a tip, such as "=>-"',
   },
+  theme: {
+    isValid: (value, { isTheme }) => isText(value) && (!isTheme || isTheme(value)),
+    expected: 'the name of a theme, such as "tomato"',
+  },
+  big: SWITCH,
   sound: {
     isValid: (value) => typeof value === 'boolean' || isText(value),
     expected: 'true, false or the path to a sound file',
@@ -129,7 +134,7 @@ const readJson = (file) => {
  * Reads the settings file and returns only the settings it contains.
  * Throws a SettingsError that lists every problem, one per line.
  */
-const loadSettings = (file = DEFAULT_FILE(), { isBar, isColor } = {}) => {
+const loadSettings = (file = DEFAULT_FILE(), { isBar, isColor, isTheme } = {}) => {
   const settings = readJson(file);
 
   if (settings === null || typeof settings !== 'object' || Array.isArray(settings)) {
@@ -137,7 +142,7 @@ const loadSettings = (file = DEFAULT_FILE(), { isBar, isColor } = {}) => {
   }
 
   const problems = Object.keys(settings)
-    .map((key) => findProblem(key, settings[key], { isBar, isColor }))
+    .map((key) => findProblem(key, settings[key], { isBar, isColor, isTheme }))
     .filter(Boolean);
 
   if (problems.length > 0) {
