@@ -9,20 +9,22 @@ var Pomodoro = function() {
   this.timerFrom = '';
   this.timerTo = '';
   this.message = '';
+  this.sound = '';
 }
 
 Pomodoro.prototype.setConfig = function (type, timer) {
   const pomodoroConfig = {
-    shortbreak : { time: 5, message: 'Let\'s get back to work!' },
-    longbreak : { time: 10, message: 'Let\'s get back to work! What you\'ve been doing?' },
-    timer : { time: timer, message: 'Time\'s up! What you\'re gonna do next?' },
-    default : { time: 25, message: 'Go ahead, take a break, you earned it!' },
+    shortbreak : { time: 5, message: 'Let\'s get back to work!', sound: 'break-over.wav' },
+    longbreak : { time: 10, message: 'Let\'s get back to work! What you\'ve been doing?', sound: 'break-over.wav' },
+    timer : { time: timer, message: 'Time\'s up! What you\'re gonna do next?', sound: 'timer-done.wav' },
+    default : { time: 25, message: 'Go ahead, take a break, you earned it!', sound: 'work-done.wav' },
   };
 
   const config = pomodoroConfig[type];
 
   this.type = type;
   this.message = config.message;
+  this.sound = config.sound;
   this.setTimer(config.time, 'minutes');
 }
 
@@ -41,6 +43,10 @@ Pomodoro.prototype.getTimerTo = function () {
 
 Pomodoro.prototype.getMessage = function () {
   return this.message;
+}
+
+Pomodoro.prototype.getSound = function () {
+  return this.sound;
 }
 
 Pomodoro.prototype.getTime = function (type) {

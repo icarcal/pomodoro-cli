@@ -8,6 +8,7 @@ const progress = require('progress');
 const colors = require('colors');
 const { program } = require('commander');
 const pomodoro = require('./models/pomodoro');
+const createSound = require('./helpers/sound');
 const { spawn } = require('child_process');
 const { version } = require('./package.json');
 
@@ -38,7 +39,8 @@ program
   .option('-s, --shortbreak', 'Add short break timer')
   .option('-l, --longbreak', 'Add long break timer')
   .option('-t, --timer <time>', 'Add specific time in minutes', parseInt)
-  .option('-p, --play-sound <filepath>', 'Play a sound file when the timer expires')
+  .option('-p, --play-sound <filepath>', 'Play your own sound file when the timer expires, instead of the default sound')
+  .option('--no-sound', 'Do not play any sound')
   .option('--player-binary <name>', 'System binary to use for playing sounds, default auto selects')
   .option('--start-command <filepath>', 'Execute a shell command ansynchronously at the start of the timer. WARNING: The command is passed directly to a shell with the same user permissions this program runs under -- use with caution!')
   .option('--end-command <filepath>', 'Execute a shell command ansynchronously at the end of the timer. WARNING: The command is passed directly to a shell with the same user permissions this program runs under -- use with caution!')
@@ -49,12 +51,6 @@ program
   .parse(process.argv);
 
 const options = program.opts();
-
-const playerArgs = {};
-if (options.playerBinary) {
-  playerArgs.player = options.playerBinary;
-}
-const player = require('play-sound')(playerArgs);
 
 const init = () => {
 
@@ -106,28 +102,30 @@ const tick = (bar) => {
 };
 
 const notify = () => {
-  notifier.notify({
-    title: 'Pomodoro Cli',
-    message: pomodoro.getMessage(),
-    icon: path.join(__dirname, 'images/pomodoro.png'),
-    sound: options.playSound ? 'false' : 'true',
-  }, (err) => {
-    if (err) {
-      console.error(`Could not show the notification: ${err.message || err}`);
-    }
-    // Deferred because this callback can run before the sound and end command start.
-    setImmediate(() => process.exit(0));
-  });
-  if (options.playSound) {
-    player.play(options.playSound, function(err) {
+  const playSound = createSound(options, pomodoro.getSound());
+
+  const notified = new Promise((resolve) => {
+    notifier.notify({
+      title: 'Pomodoro Cli',
+      message: pomodoro.getMessage(),
+      icon: path.join(__dirname, 'images/pomodoro.png'),
+      // Without a player, fall back to the notification's own sound.
+      sound: options.sound && !playSound,
+    }, (err) => {
       if (err) {
-        console.error(`Could not play the sound: ${err.message || err}`);
+        console.error(`Could not show the notification: ${err.message || err}`);
       }
+      resolve();
     });
-  }
+  });
+  const played = playSound && playSound();
+
   if (options.endCommand) {
     runCommand(options.endCommand);
   }
+
+  // Exiting earlier would cut off the notification and the sound on Windows.
+  Promise.all([notified, played]).then(() => process.exit(0));
 };
 
 const runCommand = (command, callback) => {
