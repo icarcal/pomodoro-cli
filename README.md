@@ -12,11 +12,14 @@ A simple [Pomodoro](https://en.wikipedia.org/wiki/Pomodoro_Technique) timer for 
 </div>
 
 ```
-$ pomodoro-cli
-07:30 [===============                                   ] 25:00
+$ pomodoro-cli --cycle
+space: pause   s: skip   q: quit
+Work 1/4  07:30 [=========                     ] 25:00  17:30 left, ends 14:32
 ```
 
-- Progress bar in the terminal, in the color you choose
+- Full pomodoro cycles: work, short breaks, and a long break after every 4 rounds
+- Progress bar with the time left, which also shows in the title of the terminal tab
+- Pause, skip and quit with one key
 - Desktop notification when the time is up, on Windows, macOS and Linux
 - Built-in sounds for work, breaks and custom timers, or your own sound file
 - Runs your own commands when a timer starts, ends or is interrupted
@@ -43,8 +46,15 @@ npx pomodoro-cli
 | `pomodoro-cli -s` | 5-minute short break |
 | `pomodoro-cli -l` | 10-minute long break |
 | `pomodoro-cli -t 45` | 45 minutes, or any whole number |
+| `pomodoro-cli --cycle` | Work and breaks, one after the other, until you quit |
 
-Press <kbd>Ctrl</kbd>+<kbd>C</kbd> to stop a timer early.
+### Keys
+
+| Key | Action |
+|---|---|
+| <kbd>space</kbd> | Pause or resume |
+| <kbd>s</kbd> | Skip to the end of this timer, without a notification |
+| <kbd>q</kbd> or <kbd>Ctrl</kbd>+<kbd>C</kbd> | Quit |
 
 ### Options
 
@@ -53,14 +63,16 @@ Press <kbd>Ctrl</kbd>+<kbd>C</kbd> to stop a timer early.
 | `-s, --shortbreak` | Start a short break |
 | `-l, --longbreak` | Start a long break |
 | `-t, --timer <minutes>` | Set the time in minutes |
+| `--cycle` | Alternate work and breaks until you quit; `-t` sets the work time |
+| `--rounds <number>` | Work sessions before a long break, with `--cycle` (default: 4) |
 | `-a, --add-task <task>` | Show what you are working on, next to the bar and in the notification |
 | `-c, --progress-color <color>` | Progress bar color, from the [colors.js text colors](https://github.com/Marak/colors.js#text-colors) (default: `red`) |
 | `-p, --play-sound <filepath>` | Play your own sound file when the timer ends, instead of the built-in one |
 | `--no-sound` | Do not play any sound |
 | `--player-binary <name>` | Program that plays the sound (default: the first supported one found) |
-| `--start-command <command>` | Run a shell command when the timer starts |
-| `--end-command <command>` | Run a shell command when the timer ends |
-| `--interrupt-command <command>` | Run a shell command when you press Ctrl+C, before exiting |
+| `--start-command <command>` | Run a shell command when a timer starts; with `--cycle`, that is every work session and break |
+| `--end-command <command>` | Run a shell command when a timer ends or is skipped |
+| `--interrupt-command <command>` | Run a shell command when you quit before the end |
 | `-V, --version` | Show the version |
 | `-h, --help` | Show the help |
 
@@ -70,6 +82,12 @@ Press <kbd>Ctrl</kbd>+<kbd>C</kbd> to stop a timer early.
 The commands can read these environment variables: `POMODORO_TYPE` (`work`, `shortBreak`, `longBreak` or `timer`), `POMODORO_MINUTES` and `POMODORO_TASK`.
 
 ### Examples
+
+Work in 50-minute sessions, with a long break after every 2:
+
+```sh
+pomodoro-cli --cycle -t 50 --rounds 2
+```
 
 Work on a task:
 
