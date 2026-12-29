@@ -120,6 +120,13 @@ describe('cli', { concurrency: 4 }, () => {
     assert.strictEqual(pause.history, '');
   });
 
+  it('suggests something for the break when work ends', async () => {
+    const custom = await runCli([], settings({ work: 1, sound: false, breakIdeas: ['juggle'] }));
+    assert.match(custom.notifications[0].message, /Idea: juggle\./);
+    const off = await runCli([], settings({ work: 1, sound: false, breakIdeas: false }));
+    assert.doesNotMatch(off.notifications[0].message, /Idea/);
+  });
+
   it('does not save anything when the history is off', async () => {
     const { code, history } = await runCli(['-t', '1'], settings({ history: false, sound: false }));
     assert.strictEqual(code, 0);

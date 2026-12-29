@@ -30,7 +30,7 @@ const getOptions = (program) => {
     options.playSound = typeof sound === 'string' ? sound : undefined;
   }
   prefer('progressColor', settings.color);
-  ['bar', 'rounds', 'playerBinary', 'startCommand', 'endCommand', 'interruptCommand']
+  ['bar', 'confirm', 'rounds', 'playerBinary', 'startCommand', 'endCommand', 'interruptCommand']
     .forEach((name) => prefer(name, settings[name]));
 
   // Some players also accept a URL.
@@ -40,6 +40,7 @@ const getOptions = (program) => {
 
   options.minutes = { work: settings.work, shortBreak: settings.shortBreak, longBreak: settings.longBreak };
   options.history = settings.history !== false;
+  options.breakIdeas = settings.breakIdeas ?? true;
   return options;
 };
 

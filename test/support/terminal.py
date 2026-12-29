@@ -23,7 +23,7 @@ while time.time() < deadline:
             break
         output += data.decode('utf-8', 'replace')
     if steps:
-        match = re.search(steps[0][0], output[seen:])
+        match = re.search(steps[0][0], output[seen:], re.S)
         if match:
             seen = len(output)
             os.write(fd, steps.pop(0)[1].encode())

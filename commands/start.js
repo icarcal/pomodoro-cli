@@ -1,7 +1,9 @@
+const createIdeaPicker = require('../models/breakIdeas');
 const createCycle = require('../models/cycle');
 const { addSession } = require('../models/history');
 const { choosePomodoro } = require('../models/pomodoro');
 const Timer = require('../models/timer');
+const { cleanText } = require('../helpers/bar');
 const listenForKeys = require('../helpers/keys');
 const notify = require('../helpers/notification');
 const { runCommand, waitForCommands } = require('../helpers/command');
@@ -9,6 +11,8 @@ const screen = require('../helpers/screen');
 
 // Breaks are not saved in the history.
 const FOCUS_TYPES = ['work', 'timer'];
+
+const EXTRA_MINUTES = 5;
 
 const saveSession = ({ minutes }, task) => {
   try {
@@ -23,6 +27,8 @@ const start = (options) => {
     ? createCycle(options)
     : [choosePomodoro(options)];
 
+  const pickIdea = options.breakIdeas
+    && createIdeaPicker(options.breakIdeas === true ? undefined : options.breakIdeas.map(cleanText));
   let current;
   let quitting = false;
 
@@ -63,8 +69,34 @@ const start = (options) => {
         timer.togglePause();
         draw();
       },
+      extend: () => {
+        pomodoro.minutes += EXTRA_MINUTES;
+        timer.extend(EXTRA_MINUTES * 60);
+        draw();
+      },
     };
     draw();
+  });
+
+  /**
+   * Waits for the user before the next timer. The promise resolves to false when it is skipped.
+   */
+  const confirm = (pomodoro) => new Promise((resolve) => {
+    screen.print(`Press space to start: ${pomodoro.label}, ${pomodoro.minutes} min`);
+    // Keeps the app running while the terminal is not being read, after Ctrl+Z and `bg`.
+    const keepAlive = setInterval(() => {}, 60000);
+    const end = (confirmed) => {
+      clearInterval(keepAlive);
+      resolve(confirmed);
+    };
+
+    current = {
+      pomodoro,
+      stop: () => clearInterval(keepAlive),
+      skip: () => end(false),
+      togglePause: () => end(true),
+      extend: () => {},
+    };
   });
 
   const quit = async (exitCode) => {
@@ -85,6 +117,7 @@ const start = (options) => {
   const stopKeys = listenForKeys({
     space: () => current.togglePause(),
     s: () => current.skip(),
+    '+': () => current.extend(),
     q: () => quit(0),
   });
 
@@ -98,15 +131,25 @@ const start = (options) => {
 
   const main = async () => {
     let notified;
+    let finished = false;
+    let idea;
 
     if (stopKeys) {
-      screen.print('space: pause   s: skip   q: quit');
+      screen.print('space: pause   s: skip   +: 5 more minutes   q: quit');
     }
     for (const pomodoro of sessions) {
+      // Nobody could confirm without a keyboard. After a skip, the user is clearly there.
+      if (options.confirm && stopKeys && finished && !await confirm(pomodoro)) {
+        finished = false;
+        continue;
+      }
+      if (pickIdea && !FOCUS_TYPES.includes(pomodoro.type)) {
+        screen.print(`Idea for your break: ${idea || pickIdea()}`);
+      }
       if (options.startCommand) {
         runCommand(options.startCommand, commandDetails(pomodoro));
       }
-      const finished = await run(pomodoro);
+      finished = await run(pomodoro);
 
       if (quitting) {
         return;
@@ -119,8 +162,10 @@ const start = (options) => {
         if (options.history && FOCUS_TYPES.includes(pomodoro.type)) {
           saveSession(pomodoro, options.addTask);
         }
+        idea = pickIdea && pomodoro.type === 'work' ? pickIdea() : undefined;
+        const message = idea ? `${pomodoro.message} Idea: ${idea}.` : pomodoro.message;
         // Not awaited here, so that in a cycle the next timer starts right away.
-        notified = notify(pomodoro, options);
+        notified = notify({ ...pomodoro, message }, options);
       }
     }
     stopListening();

@@ -46,7 +46,7 @@ const listenForKeys = (handlers) => {
     },
   };
   let listening = true;
-  const onKey = (_text, { name, ctrl, meta }) => {
+  const onKey = (text, { name = text, ctrl, meta }) => {
     const keys = ctrl ? signals : handlers;
     if (meta || !Object.hasOwn(keys, name)) {
       return;

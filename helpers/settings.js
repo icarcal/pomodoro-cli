@@ -15,6 +15,7 @@ const isPositiveInteger = (value) => Number.isInteger(value) && value >= 1;
 const isText = (value) => typeof value === 'string' && value.trim() !== '';
 
 const MINUTES = { isValid: isPositiveInteger, expected: 'a whole number of minutes, 1 or more' };
+const SWITCH = { isValid: (value) => typeof value === 'boolean', expected: 'true or false' };
 const TEXT = { isValid: isText, expected: 'a non-empty string' };
 
 const RULES = {
@@ -38,7 +39,12 @@ const RULES = {
   startCommand: TEXT,
   endCommand: TEXT,
   interruptCommand: TEXT,
-  history: { isValid: (value) => typeof value === 'boolean', expected: 'true or false' },
+  confirm: SWITCH,
+  breakIdeas: {
+    isValid: (value) => typeof value === 'boolean' || (Array.isArray(value) && value.length > 0 && value.every(isText)),
+    expected: 'true, false or a list of ideas, such as ["stretch", "drink water"]',
+  },
+  history: SWITCH,
 };
 
 /**
