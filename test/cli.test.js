@@ -140,7 +140,7 @@ describe('cli', { concurrency: 4 }, () => {
   });
 
   it('plays the sound from the command line even when the settings turn sound off', async () => {
-    const { stderr } = await runCli(['-t', '1', '-p', 'x.wav', '--player-binary', 'no-such-player'], settings({ sound: false }));
+    const { stderr } = await runCli(['-t', '1', '-p', 'package.json', '--player-binary', 'no-such-player'], settings({ sound: false }));
     assert.match(stderr, /Could not play the sound/);
   });
 
@@ -158,6 +158,34 @@ describe('cli', { concurrency: 4 }, () => {
     assert.strictEqual(code, 0);
     assert.match(stdout, /Today +1 pomodoro +25m/);
     assert.match((await runCli(['stats'])).stdout, /No finished pomodoros yet/);
+  });
+
+  it('rejects a sound file that does not exist', async () => {
+    const { code, stderr } = await runCli(['-p', 'nope.wav']);
+    assert.strictEqual(code, 1);
+    assert.match(stderr, /Sound file not found: nope\.wav/);
+  });
+
+  it('rejects a mistyped command instead of starting a timer', async () => {
+    const { code, history } = await runCli(['stat']);
+    assert.strictEqual(code, 1);
+    assert.strictEqual(history, '');
+  });
+
+  it('lets a slow end command finish', async () => {
+    const file = path.join(dir, 'slow');
+    const script = path.join(dir, 'slow.js');
+    fs.writeFileSync(script, "setTimeout(() => require('fs').writeFileSync(process.argv[2], 'done'), 1500)");
+    await runCli(['-t', '1', '--no-sound', '--end-command', `"${process.execPath}" "${script}" "${file}"`]);
+    await waitFor(isWritten(file));
+  });
+
+  it('survives a player that Windows refuses to start', { skip: process.platform !== 'win32' }, async () => {
+    const player = path.join(dir, 'player.cmd');
+    fs.writeFileSync(player, 'exit 0');
+    const { code, stderr } = await runCli(['-t', '1', '--player-binary', player]);
+    assert.strictEqual(code, 0);
+    assert.match(stderr, /Could not play the sound: .*EINVAL/);
   });
 
   // Windows cannot send SIGINT to another process.

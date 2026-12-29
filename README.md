@@ -110,12 +110,6 @@ Use your own sound, with a specific player:
 pomodoro-cli -p ~/sounds/bell.mp3 --player-binary mpg123
 ```
 
-Keep a log of finished pomodoros:
-
-```sh
-pomodoro-cli --end-command "date >> ~/pomodoros.log"
-```
-
 More ideas, such as setting your Slack status or pausing music, are in [Integrations](docs/integrations.md).
 
 ## Settings file
@@ -164,7 +158,8 @@ Every work session or `-t` timer that reaches the end counts; breaks and skipped
 - **No notification on Linux:** install `notify-send`. It is in the `libnotify-bin` package on Debian and Ubuntu.
 - **No notification on Windows or macOS:** check that notifications are allowed and that Do Not Disturb is off.
 - **No sound on Linux:** install a player such as `aplay` (package `alsa-utils`) or `paplay` (package `pulseaudio-utils`).
-- **Your own sound does not play:** install a player that supports its format, such as `mpg123` for MP3, and choose it with `--player-binary`.
+- **Your own sound does not play:** on Linux, install a player that supports its format, such as `mpg123` for MP3, and choose it with `--player-binary`.
+- **Your own sound stops early on Windows:** only the first 30 seconds are played.
 
 ## Contributing
 

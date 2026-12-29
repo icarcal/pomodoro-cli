@@ -4,7 +4,7 @@ const { choosePomodoro } = require('../models/pomodoro');
 const Timer = require('../models/timer');
 const listenForKeys = require('../helpers/keys');
 const notify = require('../helpers/notification');
-const runCommand = require('../helpers/command');
+const { runCommand, waitForCommands } = require('../helpers/command');
 const screen = require('../helpers/screen');
 
 // Breaks are not saved in the history.
@@ -24,6 +24,7 @@ const start = (options) => {
     : [choosePomodoro(options)];
 
   let current;
+  let quitting = false;
 
   const commandDetails = ({ type, minutes }) => ({ type, minutes, task: options.addTask });
 
@@ -66,11 +67,13 @@ const start = (options) => {
   });
 
   const quit = async (exitCode) => {
+    quitting = true;
     stopListening();
     current.stop();
     if (options.interruptCommand) {
       await runCommand(options.interruptCommand, commandDetails(current.pomodoro));
     }
+    await waitForCommands();
     process.exit(exitCode);
   };
 
@@ -79,7 +82,7 @@ const start = (options) => {
   process.on('SIGINT', onInterrupt);
 
   const stopKeys = listenForKeys({
-    ' ': () => current.togglePause(),
+    space: () => current.togglePause(),
     s: () => current.skip(),
     q: () => quit(0),
   });
@@ -104,6 +107,10 @@ const start = (options) => {
       }
       const finished = await run(pomodoro);
 
+      if (quitting) {
+        return;
+      }
+
       if (options.endCommand) {
         runCommand(options.endCommand, commandDetails(pomodoro));
       }
@@ -116,7 +123,7 @@ const start = (options) => {
       }
     }
     stopListening();
-    await notified;
+    await Promise.all([notified, waitForCommands()]);
     process.exit(0);
   };
 

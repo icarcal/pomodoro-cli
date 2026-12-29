@@ -1,3 +1,4 @@
+const fs = require('fs');
 const { isColor } = require('./bar');
 const { SettingsError, loadSettings } = require('./settings');
 
@@ -31,6 +32,11 @@ const getOptions = (program) => {
   prefer('progressColor', settings.color);
   ['rounds', 'playerBinary', 'startCommand', 'endCommand', 'interruptCommand']
     .forEach((name) => prefer(name, settings[name]));
+
+  // Some players also accept a URL.
+  if (options.sound && options.playSound && !/^\w+:\/\//.test(options.playSound) && !fs.existsSync(options.playSound)) {
+    program.error(`Sound file not found: ${options.playSound}`);
+  }
 
   options.minutes = { work: settings.work, shortBreak: settings.shortBreak, longBreak: settings.longBreak };
   options.history = settings.history !== false;
