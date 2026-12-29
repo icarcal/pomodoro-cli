@@ -2,6 +2,7 @@
 'use strict';
 
 const { program, Option } = require('commander');
+const { showStatus, pauseTimer, skipTimer } = require('./commands/remote');
 const showStats = require('./commands/stats');
 const start = require('./commands/start');
 const { addTaskCommands } = require('./commands/task');
@@ -53,5 +54,21 @@ program
   .action((options) => showStats({ ...options, goal: getGoal() }));
 
 addTaskCommands(program);
+
+program
+  .command('status')
+  .description('Show the running timer, from any terminal')
+  .option('--json', 'Print every detail as JSON')
+  .action((options) => showStatus(options));
+
+program
+  .command('pause')
+  .description('Pause or resume the running timer, from any terminal')
+  .action(() => pauseTimer());
+
+program
+  .command('skip')
+  .description('Skip the running timer, from any terminal')
+  .action(() => skipTimer());
 
 program.parse();

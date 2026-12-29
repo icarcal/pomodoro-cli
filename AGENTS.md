@@ -18,6 +18,7 @@ CommonJS, no TypeScript.
 | `index.js` | Entry point: options and commands |
 | `commands/start.js` | Runs the timers |
 | `commands/stats.js` | Shows the finished pomodoros |
+| `commands/remote.js` | `status`, `pause` and `skip`, sent to the running timer |
 | `commands/task.js` | Manages the task list |
 | `models/pomodoro.js` | `pomodoroConfig`: length, message and sound of each timer type |
 | `models/cycle.js` | Order of work and breaks for `--cycle` |
@@ -28,6 +29,7 @@ CommonJS, no TypeScript.
 | `helpers/bar.js` | Renders the progress line and checks colors |
 | `helpers/bigClock.js` | Renders the big clock |
 | `helpers/charts.js` | Renders the week, the year and the CSV for the stats |
+| `helpers/remote.js` | Connects a running timer and other terminals, through a local socket or named pipe |
 | `helpers/themes.js` | Color and bar of each theme |
 | `helpers/screen.js` | Draws the line or the big clock, and the title of the terminal tab |
 | `helpers/keys.js` | Listens for keys while a timer runs |

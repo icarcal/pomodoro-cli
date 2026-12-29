@@ -12,6 +12,17 @@ Each command can read these environment variables:
 
 With `--cycle`, the start and end commands run for every work session and break, so check `POMODORO_TYPE` when they should differ.
 
+## Show the timer in tmux
+
+In `~/.tmux.conf`:
+
+```
+set -g status-interval 5
+set -g status-right '#(pomodoro-cli status)'
+```
+
+The same command works in a shell prompt or an editor's status bar. It starts Node each time, so refresh every few seconds, not on every key press.
+
 ## Pause music during breaks
 
 Linux, with [playerctl](https://github.com/altdesktop/playerctl). Save as `~/bin/pomodoro-music` and run `chmod +x ~/bin/pomodoro-music`:

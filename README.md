@@ -24,6 +24,7 @@ Work 1/4  07:30 [=========                     ] 25:00  17:30 left, ends 14:32
 - An idea for each break, such as stretching or drinking water
 - Stats of your finished pomodoros, with a daily goal, a calendar of your year and CSV export
 - A task list with estimates
+- Shows and controls the running timer from any terminal, tmux or your shell prompt
 - Your own defaults in a settings file
 - Desktop notification when the time is up, on Windows, macOS and Linux
 - Built-in sounds for work, breaks and custom timers, or your own sound file
@@ -54,6 +55,9 @@ npx pomodoro-cli
 | `pomodoro-cli --cycle` | Work and breaks, one after the other, until you quit |
 | `pomodoro-cli stats` | Show your finished pomodoros |
 | `pomodoro-cli task` | Show your task list |
+| `pomodoro-cli status` | Show the running timer |
+| `pomodoro-cli pause` | Pause or resume the running timer |
+| `pomodoro-cli skip` | Skip the running timer |
 
 ### Keys
 
@@ -226,6 +230,19 @@ Start one with: pomodoro-cli --task <id>
 | `task remove <id>` | Delete a task; its history stays |
 
 The list is in `.pomodoro-tasks.json` in your home folder. To work on something without adding it, use `-a "write report"`.
+
+## From another terminal
+
+`status`, `pause` and `skip` work from any terminal of the same user:
+
+```
+$ pomodoro-cli status
+🍅 17:30 Work 2/4 write report
+```
+
+`status --json` prints every detail, for scripts. When no timer runs, `status` prints nothing in a status bar and exits with code 1. See [Integrations](docs/integrations.md#show-the-timer-in-tmux) for tmux and shell prompts.
+
+With several timers running, these commands reach the one that started first.
 
 ## Troubleshooting
 

@@ -6,6 +6,7 @@ const Timer = require('../models/timer');
 const { cleanText } = require('../helpers/bar');
 const { isForeground, listenForKeys } = require('../helpers/keys');
 const notify = require('../helpers/notification');
+const { serve } = require('../helpers/remote');
 const { runCommand, waitForCommands } = require('../helpers/command');
 const screen = require('../helpers/screen');
 
@@ -44,7 +45,8 @@ const start = (options) => {
   // A background job (`pomodoro-cli &`) must not take over the terminal.
   const big = options.big && isForeground();
   let current;
-  let quitting = false;
+  // True from quitting, or from the end of the last timer, until the app exits.
+  let closing = false;
 
   const commandDetails = ({ type, minutes }) => ({ type, minutes, task: options.addTask });
 
@@ -83,6 +85,7 @@ const start = (options) => {
 
     current = {
       pomodoro,
+      getProgress: () => ({ elapsed: timer.elapsed, total: timer.total, paused: timer.paused, waiting: false }),
       stop,
       skip: () => end(false),
       togglePause: () => {
@@ -112,7 +115,7 @@ const start = (options) => {
 
     current = {
       pomodoro,
-      waiting: true,
+      getProgress: () => ({ elapsed: 0, total: pomodoro.minutes * 60, paused: false, waiting: true }),
       stop: () => clearInterval(keepAlive),
       skip: () => end(false),
       togglePause: () => end(true),
@@ -121,10 +124,10 @@ const start = (options) => {
   });
 
   const quit = async (exitCode) => {
-    quitting = true;
+    closing = true;
     stopListening();
     current.stop();
-    if (options.interruptCommand && !current.waiting) {
+    if (options.interruptCommand && !current.getProgress().waiting) {
       await runCommand(options.interruptCommand, commandDetails(current.pomodoro));
     }
     await waitForCommands();
@@ -141,6 +144,21 @@ const start = (options) => {
     '+': () => current.extend(),
     q: () => quit(0),
   }, { onSuspend: screen.suspend, onResume: screen.resume });
+
+  const whileOpen = (action) => () => (closing ? null : action());
+
+  // Lets `status`, `pause` and `skip` reach this timer from another terminal.
+  serve({
+    getState: whileOpen(() => ({
+      ...commandDetails(current.pomodoro),
+      label: current.pomodoro.label,
+      ...current.getProgress(),
+    })),
+    handlers: {
+      pause: whileOpen(() => current.togglePause()),
+      skip: whileOpen(() => current.skip()),
+    },
+  });
 
   // From here on, Ctrl+C exits right away.
   const stopListening = () => {
@@ -174,7 +192,7 @@ const start = (options) => {
       }
       finished = await run(pomodoro, note);
 
-      if (quitting) {
+      if (closing) {
         return;
       }
 
@@ -195,6 +213,7 @@ const start = (options) => {
         notified = notify({ ...pomodoro, message }, options);
       }
     }
+    closing = true;
     stopListening();
     await Promise.all([notified, waitForCommands()]);
     process.exit(0);
