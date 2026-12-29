@@ -27,6 +27,10 @@ class Timer {
     return new Date(this.now() + (this.total - this.elapsed) * 1000);
   }
 
+  extend(seconds) {
+    this.total += seconds;
+  }
+
   togglePause() {
     if (this.paused) {
       this.startedAt += this.now() - this.pausedAt;

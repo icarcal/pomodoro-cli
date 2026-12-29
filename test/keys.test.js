@@ -49,7 +49,7 @@ describe('keys', { skip: !hasTerminal, concurrency: 4 }, () => {
 
   it('space pauses and resumes', async () => {
     // At this speed the timer would end in 0.6 seconds, long before the pause is over.
-    const { code, text, shown } = await runInTerminal([['left', ' '], ['(?s)paused.*paused.*paused.*paused', ' ']], ['-t', '10'], 1000);
+    const { code, text, shown } = await runInTerminal([['left', ' '], ['paused.*paused.*paused.*paused', ' ']], ['-t', '10'], 1000);
     assert.strictEqual(code, '0');
     assert.match(text, /paused/);
     assert.strictEqual(shown, true);
@@ -59,6 +59,18 @@ describe('keys', { skip: !hasTerminal, concurrency: 4 }, () => {
     const { code, text } = await runInTerminal([['Work 1/4', 's'], ['Short break', 's'], ['Work 2/4', 'q']], ['--cycle'], 1);
     assert.strictEqual(code, '0');
     assert.match(text, /Work 2\/4/);
+  });
+
+  it('+ adds 5 minutes', async () => {
+    const { code } = await runInTerminal([['\\] 100:00', '++'], ['\\] 110:00', 'q']], ['-t', '100'], 1);
+    assert.strictEqual(code, '0');
+  });
+
+  it('waits for a key between timers with --confirm', async () => {
+    const { code, text } = await runInTerminal([['Press space to start: Short break, 5 min', ' '], ['Idea for your break.*Short break', 'q']],
+      ['--cycle', '--confirm', '-t', '1'], 100);
+    assert.strictEqual(code, '0');
+    assert.doesNotMatch(text, /Work 2\/4/);
   });
 
   it('handles keys that arrive together one by one', async () => {
@@ -78,7 +90,7 @@ describe('keys', { skip: !hasTerminal, concurrency: 4 }, () => {
 
   it('ignores function keys and Alt', async () => {
     // F2, F4 and Alt+Q contain the letters q and s.
-    const { code, text } = await runInTerminal([['Work 1/4', '\x1bOQ\x1bOS\x1bq'], ['(?s)left.*left.*left', '\x03']], ['--cycle'], 1);
+    const { code, text } = await runInTerminal([['Work 1/4', '\x1bOQ\x1bOS\x1bq'], ['left.*left.*left', '\x03']], ['--cycle'], 1);
     assert.strictEqual(code, '130');
     assert.doesNotMatch(text, /Short break/);
   });

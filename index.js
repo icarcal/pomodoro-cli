@@ -21,6 +21,7 @@ program
   .addOption(new Option('--cycle', 'Alternate work and breaks until you quit; -t sets the work time')
     .conflicts(['shortbreak', 'longbreak']))
   .option('--rounds <number>', 'Work sessions before a long break, with --cycle', parseWholeNumber, 4)
+  .option('--confirm', 'Wait for a key before each new timer, with --cycle')
   .option('-a, --add-task <task>', 'Show what you are working on')
   .option('-c, --progress-color <color>', 'Color of the progress bar', parseColor, 'red')
   .option('-b, --bar <characters>', 'Characters of the progress bar: filled and empty, with an optional tip between them', parseBar, '= ')

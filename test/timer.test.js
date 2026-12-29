@@ -7,6 +7,7 @@ const { describe, it } = require('node:test');
 const { stripVTControlCharacters } = require('util');
 const colors = require('colors/safe');
 const { pomodoroConfig, choosePomodoro } = require('../models/pomodoro');
+const createIdeaPicker = require('../models/breakIdeas');
 const createCycle = require('../models/cycle');
 const Timer = require('../models/timer');
 const { isBar, renderBar, textWidth } = require('../helpers/bar');
@@ -35,6 +36,18 @@ describe('choosePomodoro', () => {
       assert.ok(message);
       assert.ok(fs.existsSync(path.join(__dirname, '../sounds', sound)));
     }
+  });
+});
+
+describe('createIdeaPicker', () => {
+  it('never repeats an idea right away', () => {
+    const pick = createIdeaPicker(['walk', 'drink'], () => 0);
+    assert.deepStrictEqual([pick(), pick(), pick()], ['walk', 'drink', 'walk']);
+  });
+
+  it('works with a single idea', () => {
+    const pick = createIdeaPicker(['walk']);
+    assert.deepStrictEqual([pick(), pick()], ['walk', 'walk']);
   });
 });
 
@@ -78,6 +91,16 @@ describe('Timer', () => {
     now += 3600000;
     assert.strictEqual(timer.done, true);
     assert.strictEqual(timer.elapsed, 60);
+  });
+
+  it('can be extended', () => {
+    let now = 0;
+    const timer = new Timer(60, () => now);
+    now = 59000;
+    timer.extend(300);
+    now = 60000;
+    assert.strictEqual(timer.done, false);
+    assert.strictEqual(timer.endsAt.getTime(), 360000);
   });
 
   it('does not go negative when the clock is set back', () => {
