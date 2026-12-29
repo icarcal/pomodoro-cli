@@ -5,6 +5,7 @@ const fs = require('fs');
 const path = require('path');
 const { describe, it } = require('node:test');
 const { stripVTControlCharacters } = require('util');
+const colors = require('colors/safe');
 const { pomodoroConfig, choosePomodoro } = require('../models/pomodoro');
 const createCycle = require('../models/cycle');
 const Timer = require('../models/timer');
@@ -129,11 +130,14 @@ describe('renderBar', () => {
     }
   });
 
-  it('keeps emoji whole in every color', () => {
+  it('keeps emoji whole in every color', (t) => {
+    const { enabled } = colors;
+    colors.enable();
+    t.after(() => { colors.enabled = enabled; });
     for (const color of ['green', 'bgBlue', 'rainbow', 'zebra', 'america', 'random']) {
       // Half an emoji only becomes visible as an error when it is written as UTF-8.
       const written = Buffer.from(renderBar({
-        elapsed: 450, total: 1500, endsAt: new Date(), color, bar: '👩‍💻·', task: '🍅', width: 60,
+        elapsed: 450, total: 1500, endsAt: new Date(), color, bar: '👩‍💻·', task: '🍅', width: 40,
       })).toString();
       assert.match(stripVTControlCharacters(written), /^🍅 {2}07:30 \[(👩‍💻)+·+\] 25:00$/u, color);
     }
