@@ -1,8 +1,19 @@
 const { cleanText, renderBar } = require('./bar');
+const { renderBigClock } = require('./bigClock');
 const { formatTime } = require('./time');
 
 const stream = process.stderr;
 const hasTitle = !['dumb', 'linux'].includes(process.env.TERM);
+const canDrawBig = process.env.TERM !== 'dumb';
+
+// The big clock uses the alternate screen, so that leaving it brings back what was there before.
+const ENTER_BIG = '\x1b[?1049h\x1b[?25l';
+const LEAVE_BIG = '\x1b[?25h\x1b[?1049l';
+
+let isBig = false;
+let isSuspended = false;
+let lastLine;
+let restoresOnExit = false;
 
 const setTitle = (title) => {
   if (hasTitle) {
@@ -10,15 +21,58 @@ const setTitle = (title) => {
   }
 };
 
+const leaveBig = () => {
+  if (isBig) {
+    isBig = false;
+    stream.write(LEAVE_BIG);
+  }
+};
+
+const restoreOnExit = () => {
+  if (restoresOnExit) {
+    return;
+  }
+  restoresOnExit = true;
+  process.on('exit', leaveBig);
+  // These end the app without an "exit" event. Windows never sends them to a process that can still draw.
+  if (process.platform !== 'win32') {
+    ['SIGTERM', 'SIGHUP'].forEach((signal) => process.once(signal, () => {
+      leaveBig();
+      process.kill(process.pid, signal);
+    }));
+  }
+};
+
+const enterBig = () => {
+  if (!isBig) {
+    restoreOnExit();
+    isBig = true;
+    stream.write(ENTER_BIG);
+  }
+};
+
+const drawBig = (details) => {
+  lastLine = renderBar(details);
+  if (isSuspended) {
+    return;
+  }
+  const lines = renderBigClock({ ...details, height: stream.rows || 24 }) || [lastLine];
+
+  enterBig();
+  // Painting over the old lines, instead of clearing the screen first, avoids flicker.
+  stream.write(`\x1b[H${lines.map((line) => `${line}\x1b[K`).join('\r\n')}\x1b[J`);
+};
+
 /**
- * Draws the timer on the current line, and the time left in the title of the terminal tab.
+ * Draws the timer on the current line, or on the whole screen when `big` is set,
+ * and the time left in the title of the terminal tab.
  * Does nothing when the output is not a terminal.
  */
-const draw = (timer, { label, task, color, bar }) => {
+const draw = (timer, { label, task, color, bar, big }) => {
   if (!stream.isTTY) {
     return;
   }
-  const line = renderBar({
+  const details = {
     elapsed: timer.elapsed,
     total: timer.total,
     paused: timer.paused,
@@ -29,18 +83,47 @@ const draw = (timer, { label, task, color, bar }) => {
     bar,
     // Writing in the last column makes some terminals wrap.
     width: (stream.columns || 80) - 1,
-  });
+  };
   const left = formatTime(timer.total - Math.floor(timer.elapsed));
 
-  stream.write(`\r${line}\x1b[K`);
+  if (big && canDrawBig) {
+    drawBig(details);
+  } else {
+    stream.write(`\r${renderBar(details)}\x1b[K`);
+  }
   setTitle(`${timer.paused ? 'Paused ' : ''}${left} ${cleanText(task || label || 'Pomodoro')}`);
 };
 
-const endLine = () => {
-  if (stream.isTTY) {
-    stream.write('\n');
-    setTitle('');
+/**
+ * Ends the current timer. After the big clock, its last state stays on the normal screen as one line.
+ * With `keepBig` the big clock stays open for the next timer, without flicker.
+ */
+const endLine = ({ keepBig = false } = {}) => {
+  if (!stream.isTTY || (keepBig && isBig)) {
+    return;
   }
+  leaveBig();
+  if (lastLine) {
+    stream.write(`\r${lastLine}\x1b[K`);
+    lastLine = undefined;
+  }
+  stream.write('\n');
+  setTitle('');
+};
+
+/**
+ * Gives the normal screen back while the app is suspended. The big clock stays away until `resume`.
+ */
+const suspend = () => {
+  isSuspended = true;
+  leaveBig();
+};
+
+/**
+ * Lets the next `draw` open the big clock again.
+ */
+const resume = () => {
+  isSuspended = false;
 };
 
 const print = (text) => {
@@ -49,4 +132,4 @@ const print = (text) => {
   }
 };
 
-module.exports = { draw, endLine, print };
+module.exports = { draw, endLine, suspend, resume, print };

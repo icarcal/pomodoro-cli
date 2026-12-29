@@ -3,13 +3,22 @@ const colors = require('colors/safe');
 const { InvalidArgumentError } = require('commander');
 const { formatTime } = require('./time');
 
-const isColor = (name) => Object.hasOwn(colors.styles, name) || Object.hasOwn(colors.maps, name);
+const isColorName = (name) => Object.hasOwn(colors.styles, name) || Object.hasOwn(colors.maps, name);
+const splitColors = (color) => color.split(/\s*,\s*/);
 
-const parseColor = (name) => {
-  if (!isColor(name)) {
-    throw new InvalidArgumentError('Try red, green, yellow, blue, magenta, cyan, white or rainbow.');
+/**
+ * Accepts one color, or two for the filled and the empty part, such as "green,gray".
+ */
+const isColor = (color) => {
+  const names = splitColors(color);
+  return names.length <= 2 && names.every(isColorName);
+};
+
+const parseColor = (color) => {
+  if (!isColor(color)) {
+    throw new InvalidArgumentError('Try red, green, yellow, blue, magenta, cyan, white or rainbow, or two of them, such as "green,gray".');
   }
-  return name;
+  return color;
 };
 
 const segmenter = new Intl.Segmenter();
@@ -58,7 +67,8 @@ const truncate = (text, width) => {
 const cleanText = (text) => stripVTControlCharacters(text).replace(/\p{Cc}+/gu, ' ').trim();
 
 /**
- * Draws the bar in exactly `space` columns. Spaces fill the gap when a wide character does not fit.
+ * Returns the filled and the empty part of the bar, exactly `space` columns together.
+ * Spaces fill the gap when a wide character does not fit.
  */
 const drawBar = (characters, space, progress) => {
   const parts = splitCharacters(characters);
@@ -71,7 +81,7 @@ const drawBar = (characters, space, progress) => {
   const done = showTip ? repeat(filled, columns - textWidth(tip)) + tip : repeat(filled, columns);
   const left = repeat(empty, space - textWidth(done));
 
-  return done + ' '.repeat(space - textWidth(done) - textWidth(left)) + left;
+  return [done, ' '.repeat(space - textWidth(done) - textWidth(left)) + left];
 };
 
 const renderStatus = ({ elapsed, total, paused, endsAt }) => {
@@ -97,7 +107,17 @@ const renderBar = ({ elapsed, total, paused, endsAt, label, task, color, bar, wi
 
   space = Math.max(0, showStatus ? space - textWidth(status) : space);
 
-  return colorize(`${start}${drawBar(bar, space, elapsed / total)}${end}${showStatus ? status : ''}`, color);
+  const [done, left] = drawBar(bar, space, elapsed / total);
+  const before = `${start}${done}`;
+  const after = `${end}${showStatus ? status : ''}`;
+  const [mainColor, emptyColor] = splitColors(color);
+
+  if (!emptyColor) {
+    return colorize(`${before}${left}${after}`, mainColor);
+  }
+  return colorize(before, mainColor) + colorize(left, emptyColor) + colorize(after, mainColor);
 };
 
-module.exports = { isColor, parseColor, isBar, parseBar, renderBar, textWidth, cleanText };
+module.exports = {
+  isColor, parseColor, splitColors, colorize, isBar, parseBar, renderBar, textWidth, truncate, cleanText,
+};
