@@ -3,6 +3,11 @@
   "version": "0.2.1",
   "description": "Simple pomodoro timer cli",
   "main": "index.js",
+  "files": [
+    "helpers",
+    "images",
+    "models"
+  ],
   "scripts": {
     "test": "echo \"Error: no test specified\" && exit 1",
     "commit": "git-cz"
@@ -15,7 +20,7 @@
   ],
   "repository": {
     "type": "git",
-    "url": "https://github.com/icarcal/pomodoro-cli"
+    "url": "git+https://github.com/icarcal/pomodoro-cli.git"
   },
   "author": "icarcal",
   "license": "MIT",
@@ -40,6 +45,6 @@
     "node": "^22.22.2 || ^24.15.0 || >=26.0.0"
   },
   "bin": {
-    "pomodoro-cli": "./index.js"
+    "pomodoro-cli": "index.js"
   }
 }

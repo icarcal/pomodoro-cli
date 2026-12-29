@@ -1,26 +1,109 @@
-## :tomato: Pomodoro cli :tomato:
+<div align="center">
 
-Simple timer for [pomodoro technique]
+<img src="images/pomodoro.png" alt="" width="120">
 
-[pomodoro technique]: <http://pomodorotechnique.com/>
+# pomodoro-cli
+
+A simple [Pomodoro](https://en.wikipedia.org/wiki/Pomodoro_Technique) timer for your terminal.
+
+[![npm version](https://img.shields.io/npm/v/pomodoro-cli)](https://www.npmjs.com/package/pomodoro-cli)
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue)](LICENSE)
+
+</div>
+
+```
+$ pomodoro-cli
+07:30 [===============                                   ] 25:00
+```
+
+- Progress bar in the terminal, in the color you choose
+- Desktop notification when the time is up, on Windows, macOS and Linux
+- Optional sound at the end
+- Runs your own commands when a timer starts, ends or is interrupted
+
+## Install
 
 Requires Node.js 22.22.2+, 24.15+ or 26+.
 
+```sh
+npm install -g pomodoro-cli
 ```
-  Usage: index Pomodoro cli - a simple pomodoro for terminal
 
-  Options:
+Or run it without installing:
 
-    -h, --help             output usage information
-    -V, --version          output the version number
-    -s, --shortbreak       Add short break timer
-    -l, --longbreak        Add long break timer
-    -t, --timer <time>     Add specific time in minutes
-    -a, --add-task <task>  Add a new task
- 	  -p, --play-sound <filepath>    Play a sound file when the timer expires
-    --player-binary <name>         System binary to use for playing sounds, default auto selects
-   	--start-command <filepath>     Execute a shell command ansynchronously at the start of the timer. WARNING: The command is passed directly to a shell with the same user permissions this program runs under -- use with caution!
-    --end-command <filepath>       Execute a shell command ansynchronously at the end of the timer. WARNING: The command is passed directly to a shell with the same user permissions this program runs under -- use with caution!
-    --interrupt-command <filepath> Execute a shell command prior to exiting from a SIGINT signal. WARNING: The command is passed directly to a shell with the same user permissions this program runs under -- use with caution!
-    -c, --progress-color <color>  Color of the progress bar, as a valid colors.js text color (default: "red")
+```sh
+npx pomodoro-cli
 ```
+
+## Usage
+
+| Command | Timer |
+|---|---|
+| `pomodoro-cli` | 25 minutes of work |
+| `pomodoro-cli -s` | 5-minute short break |
+| `pomodoro-cli -l` | 10-minute long break |
+| `pomodoro-cli -t 45` | 45 minutes, or any whole number |
+
+Press <kbd>Ctrl</kbd>+<kbd>C</kbd> to stop a timer early.
+
+### Options
+
+| Option | Description |
+|---|---|
+| `-s, --shortbreak` | Start a short break |
+| `-l, --longbreak` | Start a long break |
+| `-t, --timer <time>` | Set the time in minutes |
+| `-c, --progress-color <color>` | Progress bar color, from the [colors.js text colors](https://github.com/Marak/colors.js#text-colors) (default: `red`) |
+| `-p, --play-sound <filepath>` | Play a sound file when the timer ends |
+| `--player-binary <name>` | Program that plays the sound (default: the first supported one found) |
+| `--start-command <command>` | Run a shell command when the timer starts |
+| `--end-command <command>` | Run a shell command when the timer ends |
+| `--interrupt-command <command>` | Run a shell command when you press Ctrl+C, before exiting |
+| `-V, --version` | Show the version |
+| `-h, --help` | Show the help |
+
+> [!WARNING]
+> The three command options are passed directly to a shell, with your user's permissions. Only use commands you trust.
+
+### Examples
+
+Take a short break with a green bar:
+
+```sh
+pomodoro-cli -s -c green
+```
+
+Play a sound at the end, with a specific player:
+
+```sh
+pomodoro-cli -p ~/sounds/bell.mp3 --player-binary mpg123
+```
+
+Keep a log of finished pomodoros:
+
+```sh
+pomodoro-cli --end-command "date >> ~/pomodoros.log"
+```
+
+## Troubleshooting
+
+- **No notification on Linux:** install `notify-send`. It is in the `libnotify-bin` package on Debian and Ubuntu.
+- **No notification on Windows or macOS:** check that notifications are allowed and that Do Not Disturb is off.
+- **No sound:** install a command-line player such as `mpg123` or `mplayer`, or choose one with `--player-binary`.
+
+## Contributing
+
+Issues and pull requests are welcome.
+
+```sh
+git clone https://github.com/icarcal/pomodoro-cli.git
+cd pomodoro-cli
+npm install
+node index.js -t 1
+```
+
+`npm run commit` helps you write the commit message. [AGENTS.md](AGENTS.md) describes the code, the checks to run and how to release.
+
+## License
+
+[MIT](LICENSE)
