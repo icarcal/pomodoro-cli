@@ -1,6 +1,6 @@
 'use strict';
 
-// Loaded with `node -r` before the CLI: makes the clock run 200 times faster and records
+// Loaded with `node -r` before the CLI: makes the clock run faster (SPEED times) and records
 // notifications instead of showing them.
 
 const fs = require('fs');
@@ -8,7 +8,7 @@ const Module = require('module');
 
 const realNow = Date.now;
 const start = realNow();
-Date.now = () => start + (realNow() - start) * 200;
+Date.now = () => start + (realNow() - start) * Number(process.env.SPEED || 200);
 
 const load = Module._load;
 Module._load = function (request, ...rest) {

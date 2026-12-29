@@ -78,7 +78,7 @@ describe('cli', { concurrency: 4 }, () => {
     it(`rejects "${value}" as a time`, async () => {
       const { code, stderr } = await runCli([`--timer=${value}`]);
       assert.strictEqual(code, 1);
-      assert.match(stderr, /whole number of minutes/);
+      assert.match(stderr, /whole number, 1 or more/);
     });
   }
 
@@ -89,6 +89,25 @@ describe('cli', { concurrency: 4 }, () => {
       assert.match(stderr, /Try red/);
     });
   }
+
+  it('cycles through work and breaks without waiting for a key', async () => {
+    const file = path.join(dir, 'cycle');
+    const script = path.join(dir, 'append.js');
+    fs.writeFileSync(script, "require('fs').appendFileSync(process.argv[2], process.env.POMODORO_TYPE + ' ')");
+    const types = () => (fs.existsSync(file) ? fs.readFileSync(file, 'utf8').trim().split(' ') : []);
+    const { notifications } = await runCli(['--cycle', '--rounds', '2', '-t', '5', '--no-sound',
+      '--end-command', `"${process.execPath}" "${script}" "${file}"`], {
+      onStart: (child) => waitFor(() => types().length >= 5).then(() => child.kill()),
+    });
+    assert.deepStrictEqual(types().slice(0, 5), ['work', 'shortBreak', 'work', 'longBreak', 'work']);
+    assert.ok(notifications.length >= 5);
+  });
+
+  it('does not combine a cycle with a single break', async () => {
+    const { code, stderr } = await runCli(['--cycle', '-s']);
+    assert.strictEqual(code, 1);
+    assert.match(stderr, /cannot be used with/);
+  });
 
   // Windows cannot send SIGINT to another process.
   it('runs the interrupt command on Ctrl+C', { skip: process.platform === 'win32' }, async () => {

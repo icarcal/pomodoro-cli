@@ -6,6 +6,7 @@ const path = require('path');
 const { describe, it } = require('node:test');
 const { stripVTControlCharacters } = require('util');
 const { pomodoroConfig, choosePomodoro } = require('../models/pomodoro');
+const createCycle = require('../models/cycle');
 const Timer = require('../models/timer');
 const { renderBar, textWidth } = require('../helpers/bar');
 const { formatTime } = require('../helpers/time');
@@ -35,7 +36,33 @@ describe('choosePomodoro', () => {
   });
 });
 
+describe('createCycle', () => {
+  it('takes a long break after the last round and starts again', () => {
+    const cycle = createCycle({ rounds: 2, workMinutes: 50 });
+    const labels = Array.from({ length: 5 }, () => cycle.next().value).map(({ label, minutes }) => `${label}, ${minutes}`);
+    assert.deepStrictEqual(labels, ['Work 1/2, 50', 'Short break, 5', 'Work 2/2, 50', 'Long break, 10', 'Work 1/2, 50']);
+  });
+
+  it('uses the normal work time by default', () => {
+    assert.strictEqual(createCycle({ rounds: 4 }).next().value.minutes, 25);
+  });
+});
+
 describe('Timer', () => {
+  it('does not count the time it is paused', () => {
+    let now = 0;
+    const timer = new Timer(60, () => now);
+    now = 10000;
+    timer.togglePause();
+    now = 500000;
+    assert.strictEqual(timer.elapsed, 10);
+    assert.strictEqual(timer.endsAt.getTime(), 550000);
+    timer.togglePause();
+    now = 520000;
+    assert.strictEqual(timer.elapsed, 30);
+    assert.strictEqual(timer.endsAt.getTime(), 550000);
+  });
+
   it('follows the clock, however late it is checked', () => {
     let now = 1000;
     const timer = new Timer(60, () => now);
@@ -56,11 +83,19 @@ describe('Timer', () => {
 
 describe('renderBar', () => {
   const render = (options) => stripVTControlCharacters(renderBar({
-    elapsed: 450, total: 1500, color: 'red', width: 40, ...options,
+    elapsed: 450, total: 1500, endsAt: new Date(2026, 0, 1, 14, 32), color: 'red', width: 40, ...options,
   }));
 
   it('shows the times and the progress', () => {
     assert.strictEqual(render(), `00:00 [${' '.repeat(26)}] 25:00`.replace('00:00', '07:30').replace(/ {7}/, '======='));
+  });
+
+  it('shows the time left when there is room', () => {
+    assert.match(render({ width: 80 }), /\] 25:00 {2}17:30 left, ends .*32/);
+  });
+
+  it('shows that it is paused, even in a narrow terminal', () => {
+    assert.match(render({ paused: true }), /\] 25:00 {2}paused$/);
   });
 
   it('fits the width with any task', () => {

@@ -7,15 +7,33 @@ class Timer {
     this.total = seconds;
     this.now = now;
     this.startedAt = now();
+    this.pausedAt = null;
+  }
+
+  get paused() {
+    return this.pausedAt !== null;
   }
 
   get elapsed() {
-    const seconds = (this.now() - this.startedAt) / 1000;
-    return Math.min(this.total, Math.max(0, seconds));
+    const until = this.paused ? this.pausedAt : this.now();
+    return Math.min(this.total, Math.max(0, (until - this.startedAt) / 1000));
   }
 
   get done() {
     return this.elapsed >= this.total;
+  }
+
+  get endsAt() {
+    return new Date(this.now() + (this.total - this.elapsed) * 1000);
+  }
+
+  togglePause() {
+    if (this.paused) {
+      this.startedAt += this.now() - this.pausedAt;
+      this.pausedAt = null;
+    } else {
+      this.pausedAt = this.now();
+    }
   }
 }
 
