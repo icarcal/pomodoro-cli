@@ -10,11 +10,11 @@ const formatTime = (seconds) => {
   return `${pad(Math.floor(whole / 60))}:${pad(whole % 60)}`;
 };
 
-const parseMinutes = (value) => {
+const parseWholeNumber = (value) => {
   if (!/^\d+$/.test(value) || Number(value) < 1) {
-    throw new InvalidArgumentError('It must be a whole number of minutes, 1 or more.');
+    throw new InvalidArgumentError('It must be a whole number, 1 or more.');
   }
   return Number(value);
 };
 
-module.exports = { formatTime, parseMinutes };
+module.exports = { formatTime, parseWholeNumber };

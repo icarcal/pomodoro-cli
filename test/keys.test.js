@@ -1,0 +1,75 @@
+'use strict';
+
+const assert = require('node:assert');
+const fs = require('fs');
+const os = require('os');
+const path = require('path');
+const { execFile, spawnSync } = require('child_process');
+const { describe, it } = require('node:test');
+const { stripVTControlCharacters } = require('util');
+const { ROOT } = require('./support/cli');
+
+const hasTerminal = process.platform !== 'win32' && spawnSync('python3', ['--version']).status === 0;
+
+/**
+ * Runs the CLI in a real terminal. Each step is [pattern to wait for, keys to type].
+ */
+const runInTerminal = (steps, args, speed) => new Promise((resolve, reject) => {
+  const home = fs.mkdtempSync(path.join(os.tmpdir(), 'pomodoro-'));
+  const notifications = path.join(home, 'notifications');
+  execFile('python3', [path.join(__dirname, 'support/terminal.py'), JSON.stringify(steps),
+    process.execPath, '-r', path.join(__dirname, 'support/fast.js'), 'index.js', '--no-sound', ...args], {
+    cwd: ROOT,
+    env: { ...process.env, HOME: home, NOTIFICATIONS: notifications, SPEED: String(speed), TERM: 'xterm' },
+  }, (err, stdout) => {
+    const shown = fs.existsSync(notifications);
+    fs.rmSync(home, { recursive: true, force: true });
+    if (err) {
+      reject(err);
+      return;
+    }
+    const lines = stdout.split('\n');
+    const code = lines.pop();
+    resolve({ code, raw: lines.join('\n'), text: stripVTControlCharacters(lines.join('\n')), shown });
+  });
+});
+
+describe('keys', { skip: !hasTerminal, concurrency: 4 }, () => {
+  it('q quits without a notification', async () => {
+    const { code, text, shown } = await runInTerminal([['left', 'qqs']], ['-t', '100'], 1);
+    assert.strictEqual(code, '0');
+    assert.match(text, /space: pause/);
+    assert.strictEqual(shown, false);
+  });
+
+  it('Ctrl+C exits with code 130', async () => {
+    const { code } = await runInTerminal([['left', '\x03']], ['-t', '100'], 1);
+    assert.strictEqual(code, '130');
+  });
+
+  it('space pauses and resumes', async () => {
+    // At this speed the timer would end in 0.6 seconds, long before the pause is over.
+    const { code, text, shown } = await runInTerminal([['left', ' '], ['(?s)paused.*paused.*paused.*paused', ' ']], ['-t', '10'], 1000);
+    assert.strictEqual(code, '0');
+    assert.match(text, /paused/);
+    assert.strictEqual(shown, true);
+  });
+
+  it('s goes to the next timer in a cycle', async () => {
+    const { code, text } = await runInTerminal([['Work 1/4', 's'], ['Short break', 's'], ['Work 2/4', 'q']], ['--cycle'], 1);
+    assert.strictEqual(code, '0');
+    assert.match(text, /Work 2\/4/);
+  });
+
+  it('s ends a single timer without a notification', async () => {
+    const { code, shown } = await runInTerminal([['left', 's']], ['-t', '100'], 1);
+    assert.strictEqual(code, '0');
+    assert.strictEqual(shown, false);
+  });
+
+  it('shows the time left in the title of the tab and clears it', async () => {
+    const { raw } = await runInTerminal([['left', 'q']], ['-t', '100', '-a', 'email'], 1);
+    assert.ok(raw.includes('\x1b]0;100:00 email\x07'));
+    assert.ok(raw.includes('\x1b]0;\x07'));
+  });
+});

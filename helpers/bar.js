@@ -32,17 +32,32 @@ const truncate = (text, width) => {
 
 const cleanText = (text) => stripVTControlCharacters(text).replace(/\p{Cc}+/gu, ' ').trim();
 
-/**
- * Renders one line such as "write report  07:30 [====      ] 25:00", at most `width` columns.
- */
-const renderBar = ({ elapsed, total, task, color, width }) => {
-  const label = task ? `${truncate(cleanText(task), Math.floor(width / 3))}  ` : '';
-  const start = `${label}${formatTime(elapsed)} [`;
-  const end = `] ${formatTime(total)}`;
-  const space = Math.max(0, width - textWidth(start) - textWidth(end));
-  const filled = Math.floor(space * elapsed / total);
+const renderStatus = ({ elapsed, total, paused, endsAt }) => {
+  if (paused) {
+    return '  paused';
+  }
+  const time = endsAt.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+  return `  ${formatTime(total - Math.floor(elapsed))} left, ends ${time}`;
+};
 
-  return colors[color](`${start}${'='.repeat(filled)}${' '.repeat(space - filled)}${end}`);
+/**
+ * Renders one line, at most `width` columns, such as
+ * "Work 1/4  write report  07:30 [====      ] 25:00  17:30 left, ends 14:32".
+ */
+const renderBar = ({ elapsed, total, paused, endsAt, label, task, color, width }) => {
+  const names = [label, task && truncate(cleanText(task), Math.floor(width / 4))].filter(Boolean);
+  const start = `${names.map((name) => `${name}  `).join('')}${formatTime(elapsed)} [`;
+  const end = `] ${formatTime(total)}`;
+  const status = renderStatus({ elapsed, total, paused, endsAt });
+  let space = width - textWidth(start) - textWidth(end);
+  // In a narrow terminal the bar matters more, but "paused" must stay visible.
+  const showStatus = paused || space - textWidth(status) >= 10;
+
+  space = Math.max(0, showStatus ? space - textWidth(status) : space);
+  const filled = Math.floor(space * elapsed / total);
+  const bar = `${'='.repeat(filled)}${' '.repeat(space - filled)}`;
+
+  return colors[color](`${start}${bar}${end}${showStatus ? status : ''}`);
 };
 
 module.exports = { isColor, parseColor, renderBar, textWidth, cleanText };
