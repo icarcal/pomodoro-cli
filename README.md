@@ -11,11 +11,9 @@ A simple [Pomodoro](https://en.wikipedia.org/wiki/Pomodoro_Technique) timer for 
 
 </div>
 
-```
-$ pomodoro-cli --cycle
-space: pause   s: skip   +: 5 more minutes   q: quit
-Work 1/4  07:30 [=========                     ] 25:00  17:30 left, ends 14:32
-```
+![A work session with a tomato progress bar, then a big clock that goes from work to a short break with an idea for it, then the stats of the week](docs/images/demo.gif)
+
+<div align="center"><sub>Sped up: a work session takes 25 minutes.</sub></div>
 
 - Full pomodoro cycles: work, short breaks, and a long break after every 4 rounds
 - Progress bar with the time left, which also shows in the title of the terminal tab
@@ -129,22 +127,14 @@ pomodoro-cli --bar "🍅·"   # [🍅🍅🍅🍅············]
 
 One color applies to the whole line. With two, the second is for the empty part of the bar. Emoji keep their own colors.
 
+Or pick a theme, which sets both:
+
+![The six themes: classic, tomato, blocks, forest, ocean and rainbow](docs/images/themes.png)
+
 Fill the screen with a big clock:
 
 ```sh
 pomodoro-cli --cycle --big --theme blocks
-```
-
-```
-                      Work 1/4  write report
-
-                  ██    ██████      ██████  ██████
-                ████        ██  ██      ██  ██  ██
-                  ██        ██      ██████  ██  ██
-                  ██        ██  ██      ██  ██  ██
-                ██████      ██      ██████  ██████
-
-07:30 [███████████░░░░░░░░░░░░░░░░░░░] 25:00  17:30 left, ends 14:32
 ```
 
 Use your own sound, with a specific player:
@@ -207,6 +197,8 @@ A chart of the last 7 days follows. There are two other views:
 pomodoro-cli stats --year               # calendar of the last year
 pomodoro-cli stats --csv > history.csv  # every session, for a spreadsheet
 ```
+
+<img src="docs/images/year.png" alt="A calendar of the last year, with darker and brighter days for fewer and more pomodoros" width="572">
 
 Every work session or `-t` timer that reaches the end counts; breaks and skipped timers do not. The data stays on your computer, in `.pomodoro-history.jsonl` in your home folder. Delete that file to start over.
 

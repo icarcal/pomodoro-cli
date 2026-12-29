@@ -1,7 +1,7 @@
 {
   "name": "pomodoro-cli",
   "version": "0.9.0",
-  "description": "Simple pomodoro timer cli",
+  "description": "Pomodoro timer for the terminal, with work and break cycles, themes, a big clock, tasks, stats, sounds and desktop notifications",
   "main": "index.js",
   "files": [
     "commands",
@@ -17,8 +17,17 @@
   "preferGlobal": true,
   "keywords": [
     "pomodoro",
+    "pomodoro-timer",
+    "pomodoro-technique",
+    "timer",
+    "countdown",
+    "productivity",
+    "focus",
+    "time-management",
     "cli",
-    "timer"
+    "terminal",
+    "command-line",
+    "tmux"
   ],
   "repository": {
     "type": "git",
