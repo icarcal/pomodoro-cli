@@ -40,10 +40,12 @@ CommonJS, no TypeScript.
 ## Things to know
 
 - Do not call `process.exit()` right after `notifier.notify()`. On Windows the notifier starts asynchronously, so exit from its callback.
-- On Windows, child processes stop when the app exits, so it waits for the built-in sound to finish. It does not wait for the user's own sounds, which can be long.
+- On Windows, child processes stop when the app exits, so it waits for sounds (up to 30 seconds) and commands (up to 10). Elsewhere they keep running on their own.
+- Do not use `detached` for child processes on Windows: it opens a console window.
 - To change which sound a timer plays, edit `pomodoroConfig` in `models/pomodoro.js`. Built-in sounds must be WAV, the only format every supported player can handle.
 - Time comes from the clock, not from counting ticks, so a sleeping computer does not delay the end.
 - While keys are active the terminal is in raw mode, so Ctrl+C and Ctrl+Z arrive as keys and `helpers/keys.js` turns them into signals.
+- Several keys can arrive at once. `helpers/keys.js` handles them one by one, so that each acts on the current timer.
 - The bar only draws in a real terminal. With piped output, a silent run is normal.
 - `--start-command`, `--end-command` and `--interrupt-command` run in a shell on purpose. Only take them from the command line or the user's own settings file.
 

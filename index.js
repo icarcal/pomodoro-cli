@@ -29,7 +29,6 @@ program
   .option('--start-command <command>', `Run a command when the timer starts. ${SHELL_WARNING}`)
   .option('--end-command <command>', `Run a command when the timer ends. ${SHELL_WARNING}`)
   .option('--interrupt-command <command>', `Run a command when you quit before the end. ${SHELL_WARNING}`)
-  .allowExcessArguments()
   .addHelpText('after', '\nSet your own defaults in ~/.pomodororc.json')
   .action(() => start(getOptions(program)));
 

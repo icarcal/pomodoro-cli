@@ -61,6 +61,28 @@ describe('keys', { skip: !hasTerminal, concurrency: 4 }, () => {
     assert.match(text, /Work 2\/4/);
   });
 
+  it('handles keys that arrive together one by one', async () => {
+    const skips = await runInTerminal([['Work 1/4', 'ss'], ['Work 2/4', 'q']], ['--cycle'], 1);
+    assert.strictEqual(skips.code, '0');
+    const pause = await runInTerminal([['Work 1/4', 's '], ['Short break.*paused', 'q']], ['--cycle'], 1);
+    assert.strictEqual(pause.code, '0');
+  });
+
+  it('does not start another timer after quitting', async () => {
+    const { code, text } = await runInTerminal([['Work 1/4', 'sq']], ['--cycle', '--interrupt-command', 'sleep 1'], 1);
+    assert.strictEqual(code, '0');
+    assert.doesNotMatch(text, /Work 2\/4/);
+    const both = await runInTerminal([['Work 1/4', 'qs']], ['--cycle', '--interrupt-command', 'sleep 1'], 1);
+    assert.doesNotMatch(both.text, /Short break/);
+  });
+
+  it('ignores function keys and Alt', async () => {
+    // F2, F4 and Alt+Q contain the letters q and s.
+    const { code, text } = await runInTerminal([['Work 1/4', '\x1bOQ\x1bOS\x1bq'], ['(?s)left.*left.*left', '\x03']], ['--cycle'], 1);
+    assert.strictEqual(code, '130');
+    assert.doesNotMatch(text, /Short break/);
+  });
+
   it('s ends a single timer without a notification', async () => {
     const { code, shown } = await runInTerminal([['left', 's']], ['-t', '100'], 1);
     assert.strictEqual(code, '0');

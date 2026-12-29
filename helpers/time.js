@@ -17,4 +17,15 @@ const parseWholeNumber = (value) => {
   return Number(value);
 };
 
-module.exports = { formatTime, parseWholeNumber };
+/**
+ * Resolves when the promise does, or after some seconds.
+ */
+const withTimeLimit = (promise, seconds) => new Promise((resolve) => {
+  const timeout = setTimeout(resolve, seconds * 1000);
+  promise.then(() => {
+    clearTimeout(timeout);
+    resolve();
+  });
+});
+
+module.exports = { formatTime, parseWholeNumber, withTimeLimit };

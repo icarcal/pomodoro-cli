@@ -1,7 +1,5 @@
 const { execFileSync } = require('child_process');
-
-const CTRL_C = '\x03';
-const CTRL_Z = '\x1a';
+const readline = require('readline');
 
 // Changing the terminal from a background job (`pomodoro-cli &`) would suspend the app.
 const isForeground = () => {
@@ -17,7 +15,7 @@ const isForeground = () => {
 };
 
 /**
- * Calls the handler of each key as it is pressed: { ' ': pause, s: skip, ... }.
+ * Calls the handler of each key as it is pressed: { space: pause, s: skip, ... }.
  * Returns a function that stops listening, or null when there is no keyboard to listen to.
  */
 const listenForKeys = (handlers) => {
@@ -27,41 +25,55 @@ const listenForKeys = (handlers) => {
     return null;
   }
 
+  const listen = () => {
+    stdin.setRawMode(true);
+    stdin.resume();
+  };
+  const release = () => {
+    stdin.setRawMode(false);
+    // Reading the terminal from the background would stop the app.
+    stdin.pause();
+  };
   // The terminal no longer turns Ctrl+C and Ctrl+Z into signals, so do it here.
   const signals = {
-    [CTRL_C]: () => process.emit('SIGINT'),
-    [CTRL_Z]: () => {
+    c: () => process.emit('SIGINT'),
+    z: () => {
       if (process.platform !== 'win32') {
-        stdin.setRawMode(false);
-        process.kill(process.pid, 'SIGTSTP');
+        release();
+        // 0 is the whole process group, which includes a parent such as npx.
+        process.kill(0, 'SIGTSTP');
       }
     },
   };
   let listening = true;
-  const onData = (data) => {
-    for (const key of data.toString().toLowerCase()) {
-      const handler = signals[key] || (Object.hasOwn(handlers, key) && handlers[key]);
-      if (listening && handler) {
-        handler();
-      }
+  const onKey = (_text, { name, ctrl, meta }) => {
+    const keys = ctrl ? signals : handlers;
+    if (meta || !Object.hasOwn(keys, name)) {
+      return;
     }
+    // Keys can arrive together. One at a time, so that after a skip the next timer has started.
+    setImmediate(() => {
+      if (listening) {
+        keys[name]();
+      }
+    });
   };
   const onContinue = () => {
     if (isForeground()) {
-      stdin.setRawMode(true);
+      listen();
     }
   };
 
-  stdin.setRawMode(true);
-  stdin.on('data', onData);
+  readline.emitKeypressEvents(stdin);
+  stdin.on('keypress', onKey);
   process.on('SIGCONT', onContinue);
+  listen();
 
   return () => {
     listening = false;
     process.removeListener('SIGCONT', onContinue);
-    stdin.removeListener('data', onData);
-    stdin.setRawMode(false);
-    stdin.pause();
+    stdin.removeListener('keypress', onKey);
+    release();
   };
 };
 
