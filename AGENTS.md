@@ -20,10 +20,13 @@ CommonJS, no TypeScript.
 | `commands/stats.js` | Shows the finished pomodoros |
 | `models/pomodoro.js` | `pomodoroConfig`: length, message and sound of each timer type |
 | `models/cycle.js` | Order of work and breaks for `--cycle` |
+| `models/breakIdeas.js` | Suggestions for breaks |
 | `models/history.js` | Saves finished sessions and computes the stats |
 | `models/timer.js` | Measures elapsed time with the clock, and pauses |
 | `helpers/bar.js` | Renders the progress line and checks colors |
-| `helpers/screen.js` | Draws the line and the title of the terminal tab |
+| `helpers/bigClock.js` | Renders the big clock |
+| `helpers/themes.js` | Color and bar of each theme |
+| `helpers/screen.js` | Draws the line or the big clock, and the title of the terminal tab |
 | `helpers/keys.js` | Listens for keys while a timer runs |
 | `helpers/options.js` | Combines the command line with the settings file |
 | `helpers/settings.js` | Reads and checks `~/.pomodororc.json` |
@@ -46,6 +49,7 @@ CommonJS, no TypeScript.
 - Time comes from the clock, not from counting ticks, so a sleeping computer does not delay the end.
 - While keys are active the terminal is in raw mode, so Ctrl+C and Ctrl+Z arrive as keys and `helpers/keys.js` turns them into signals.
 - Several keys can arrive at once. `helpers/keys.js` handles them one by one, so that each acts on the current timer.
+- The big clock uses the alternate screen. Leave it with `screen.endLine()` on every path, and use `note` instead of printing while it is open.
 - The bar only draws in a real terminal. With piped output, a silent run is normal.
 - `--start-command`, `--end-command` and `--interrupt-command` run in a shell on purpose. Only take them from the command line or the user's own settings file.
 

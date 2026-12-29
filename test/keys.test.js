@@ -101,6 +101,21 @@ describe('keys', { skip: !hasTerminal, concurrency: 4 }, () => {
     assert.strictEqual(shown, false);
   });
 
+  it('shows the big clock and gives the normal screen back', async () => {
+    const { code, raw } = await runInTerminal([['██', 'q']], ['-t', '100', '--big'], 1);
+    assert.strictEqual(code, '0');
+    assert.ok(raw.includes('\x1b[?1049h'));
+    assert.ok(raw.lastIndexOf('\x1b[?1049l') > raw.lastIndexOf('\x1b[?1049h'));
+    assert.ok(raw.lastIndexOf('\x1b[?25h') > raw.lastIndexOf('\x1b[?25l'));
+  });
+
+  it('uses a theme, and an exact bar wins over it', async () => {
+    const theme = await runInTerminal([['left', 'q']], ['-t', '100', '--theme', 'blocks'], 1);
+    assert.match(theme.text, /\[█*░+/);
+    const bar = await runInTerminal([['left', 'q']], ['-t', '100', '--theme', 'blocks', '--bar', '#-'], 1);
+    assert.match(bar.text, /\[#*-+/);
+  });
+
   it('draws the bar with custom characters', async () => {
     const { text } = await runInTerminal([['left', 'q']], ['-t', '100', '--bar', '#-'], 1);
     assert.match(text, /\[#*-{10,}\]/);

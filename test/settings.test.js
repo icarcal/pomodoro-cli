@@ -139,16 +139,16 @@ test('suggests the closest setting for an unknown one', () => {
 });
 
 test('treats names that exist on every object as unknown settings', () => {
-  for (const key of ['__proto__', 'constructor', 'toString', 'theme', '']) {
+  for (const key of ['__proto__', 'constructor', 'toString', 'language', '']) {
     assert.equal(errorOf(() => loadText(`{ "${key}": { "work": 1 } }`)), `${file}: Unknown setting "${key}".`);
   }
   assert.equal({}.work, undefined);
 });
 
 test('reports all problems, one per line', () => {
-  assert.deepEqual(errorOf(() => load({ work: 'abc', rounds: 4, theme: 'dark', history: 1 })).split('\n'), [
+  assert.deepEqual(errorOf(() => load({ work: 'abc', rounds: 4, language: 'en', history: 1 })).split('\n'), [
     `${file}: "work" must be a whole number of minutes, 1 or more (got "abc").`,
-    `${file}: Unknown setting "theme".`,
+    `${file}: Unknown setting "language".`,
     `${file}: "history" must be true or false (got 1).`,
   ]);
 });

@@ -24,10 +24,10 @@ const drawDigits = (text) => ROWS.map((row) => [...text]
   .join('  '));
 
 /**
- * Renders the time left in large digits, centered, with the names above and the bar below.
+ * Renders the time left in large digits, centered, with the names above, and the bar and an optional note below.
  * Returns an array of lines, or null when it does not fit in the terminal.
  */
-const renderBigClock = ({ label, task, width, height, ...timer }) => {
+const renderBigClock = ({ label, task, note, width, height, ...timer }) => {
   const [mainColor] = splitColors(timer.color);
   const digits = drawDigits(formatTime(timer.total - Math.floor(timer.elapsed)));
   const title = truncate([label, task && cleanText(task)].filter(Boolean).join('  '), width);
@@ -38,6 +38,7 @@ const renderBigClock = ({ label, task, width, height, ...timer }) => {
     ...digits.map((line) => colorize(line, mainColor)),
     '',
     bar,
+    ...(note ? ['', truncate(cleanText(note), width)] : []),
   ];
   const widths = lines.map((line) => textWidth(stripVTControlCharacters(line)));
 

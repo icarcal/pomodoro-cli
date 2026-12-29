@@ -13,6 +13,7 @@ const screen = require('../helpers/screen');
 const FOCUS_TYPES = ['work', 'timer'];
 
 const EXTRA_MINUTES = 5;
+const KEYS = `space: pause   s: skip   +: ${EXTRA_MINUTES} more minutes   q: quit`;
 
 const saveSession = ({ minutes }, task) => {
   try {
@@ -37,21 +38,24 @@ const start = (options) => {
   /**
    * Runs one timer. The promise resolves to true when time is up, or false when it is skipped.
    */
-  const run = (pomodoro) => new Promise((resolve) => {
+  const run = (pomodoro, note) => new Promise((resolve) => {
     const timer = new Timer(pomodoro.minutes * 60);
     const view = {
       label: options.cycle && pomodoro.label,
       task: options.addTask,
       color: options.progressColor,
       bar: options.bar,
+      big: options.big,
+      note,
     };
     const draw = () => screen.draw(timer, view);
-    const stop = () => {
+    const stop = (screenOptions) => {
       clearInterval(interval);
-      screen.endLine();
+      screen.endLine(screenOptions);
     };
     const end = (finished) => {
-      stop();
+      // In a cycle the next timer takes over the screen, unless it has to be confirmed first.
+      stop({ keepBig: options.cycle && !(finished && options.confirm) });
       resolve(finished);
     };
     const interval = setInterval(() => {
@@ -119,7 +123,7 @@ const start = (options) => {
     s: () => current.skip(),
     '+': () => current.extend(),
     q: () => quit(0),
-  });
+  }, { onSuspend: screen.suspend, onResume: screen.resume });
 
   // From here on, Ctrl+C exits right away.
   const stopListening = () => {
@@ -135,7 +139,7 @@ const start = (options) => {
     let idea;
 
     if (stopKeys) {
-      screen.print('space: pause   s: skip   +: 5 more minutes   q: quit');
+      screen.print(KEYS);
     }
     for (const pomodoro of sessions) {
       // Nobody could confirm without a keyboard. After a skip, the user is clearly there.
@@ -143,13 +147,15 @@ const start = (options) => {
         finished = false;
         continue;
       }
+      let note = stopKeys && KEYS;
       if (pickIdea && !FOCUS_TYPES.includes(pomodoro.type)) {
-        screen.print(`Idea for your break: ${idea || pickIdea()}`);
+        note = `Idea for your break: ${idea || pickIdea()}`;
+        screen.print(note);
       }
       if (options.startCommand) {
         runCommand(options.startCommand, commandDetails(pomodoro));
       }
-      finished = await run(pomodoro);
+      finished = await run(pomodoro, note);
 
       if (quitting) {
         return;
