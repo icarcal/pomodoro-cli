@@ -1,5 +1,5 @@
 /**
- * The task list, stored as one JSON file: { nextId, tasks: [{ id, name, estimate?, done? }] }
+ * The task list, stored as one JSON file: { nextId, tasks: [{ id, name, estimate?, created?, done? }] }
  */
 const { randomUUID } = require('crypto');
 const fs = require('fs');
@@ -19,7 +19,7 @@ const isTask = (task) => (
   // The name is printed, so a file edited by hand must not contain escape sequences either.
   && typeof task.name === 'string' && task.name !== '' && task.name === cleanText(task.name)
   && (task.estimate === undefined || isPositiveInteger(task.estimate))
-  && (task.done === undefined || isDate(task.done))
+  && [task.created, task.done].every((date) => date === undefined || isDate(date))
 );
 
 const isTaskList = (data) => (
@@ -54,12 +54,22 @@ const readTaskList = (file) => {
   return data;
 };
 
+// The file can be a link into a synced folder, which must stay a link.
+const followLink = (file) => {
+  try {
+    return fs.realpathSync(file);
+  } catch {
+    return file;
+  }
+};
+
 // Renaming a complete file means an interrupted write cannot damage the list.
 const writeTaskList = (data, file) => {
-  const temporary = `${file}.${randomUUID()}.tmp`;
+  const target = followLink(file);
+  const temporary = `${target}.${randomUUID()}.tmp`;
   try {
     fs.writeFileSync(temporary, `${JSON.stringify(data, null, 2)}\n`, { mode: 0o600, flag: 'wx' });
-    fs.renameSync(temporary, file);
+    fs.renameSync(temporary, target);
   } catch (err) {
     fs.rmSync(temporary, { force: true });
     throw new Error(`${file}: Could not save the task list (${err.message}).`, { cause: err });
@@ -82,7 +92,7 @@ const addTask = ({ name, estimate }, file = DEFAULT_FILE()) => {
     throw new Error(`Task ${existing.id} already has the name "${cleanName}".`);
   }
 
-  const task = { id: data.nextId, name: cleanName, estimate };
+  const task = { id: data.nextId, name: cleanName, estimate, created: new Date().toISOString() };
   writeTaskList({ ...data, nextId: data.nextId + 1, tasks: [...data.tasks, task] }, file);
   return task;
 };

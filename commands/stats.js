@@ -10,7 +10,8 @@ const printCsv = (sessions) => {
       process.exitCode = 1;
     }
   });
-  process.stdout.write(renderCsv(sessions));
+  // Without the byte order mark, Excel misreads accents and emoji.
+  process.stdout.write(`\uFEFF${renderCsv(sessions)}`);
 };
 
 const formatView = (sessions, { year, goal }) => {

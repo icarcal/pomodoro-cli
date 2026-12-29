@@ -43,12 +43,15 @@ describe('task file', () => {
   });
 
   test('saves tasks and leaves no temporary files', () => {
-    assert.deepEqual(addTask({ name: 'one', estimate: 4 }, file), { id: 1, name: 'one', estimate: 4 });
-    addTask({ name: 'two' }, file);
+    const one = addTask({ name: 'one', estimate: 4 }, file);
+    const two = addTask({ name: 'two' }, file);
 
     assert.deepEqual(JSON.parse(fs.readFileSync(file, 'utf8')), {
       nextId: 3,
-      tasks: [{ id: 1, name: 'one', estimate: 4 }, { id: 2, name: 'two' }],
+      tasks: [
+        { id: 1, name: 'one', estimate: 4, created: one.created },
+        { id: 2, name: 'two', created: two.created },
+      ],
     });
     assert.deepEqual(fs.readdirSync(dir), ['tasks.json']);
   });
@@ -56,6 +59,15 @@ describe('task file', () => {
   test('is only readable by its owner', { skip: process.platform === 'win32' }, () => {
     addTask({ name: 'one' }, file);
     assert.equal(fs.statSync(file).mode & 0o777, 0o600);
+  });
+
+  test('keeps a link to another folder', { skip: process.platform === 'win32' }, () => {
+    const target = path.join(dir, 'synced.json');
+    addTask({ name: 'one' }, target);
+    fs.symlinkSync(target, file);
+    addTask({ name: 'two' }, file);
+    assert.ok(fs.lstatSync(file).isSymbolicLink());
+    assert.equal(listTasks(target).length, 2);
   });
 
   test('never reuses the id of a removed task', () => {
@@ -199,6 +211,13 @@ describe('task commands', () => {
 
     assert.deepEqual(run('remove', '2'), succeeds('Removed 2: call Ana\n'));
     assert.match(run().stdout, /^No unfinished tasks\. Add one with/);
+  });
+
+  test('does not count the pomodoros of an older task with the same name', () => {
+    const history = path.join(dir, '.pomodoro-history.jsonl');
+    addSession({ end: new Date(Date.now() - 60000), minutes: 25, task: 'report' }, history);
+    run('add', 'report');
+    assert.match(run().stdout, /^1 {2}report {2}0\n/);
   });
 
   test('explains how to add the first task', () => {

@@ -14,8 +14,10 @@ const alignColumns = (rows) => {
 };
 
 const formatTasks = (tasks, sessions) => {
-  const rows = tasks.map(({ id, name, estimate, done }) => {
-    const spent = sessions.filter(({ task }) => task === name).length;
+  const rows = tasks.map(({ id, name, estimate, created, done }) => {
+    // An older task may have had the same name.
+    const since = created ? new Date(created) : new Date(0);
+    const spent = sessions.filter(({ task, end }) => task === name && end >= since).length;
     return [String(id), name, estimate ? `${spent}/${estimate}` : String(spent), done ? 'done' : ''];
   });
   return alignColumns(rows).join('\n');

@@ -55,7 +55,8 @@ const getOptions = (program) => {
 
   options.minutes = { work: settings.work, shortBreak: settings.shortBreak, longBreak: settings.longBreak };
   options.history = settings.history !== false;
-  options.goal = settings.goal;
+  // The goal counts the sessions in the history.
+  options.goal = options.history ? settings.goal : undefined;
   options.breakIdeas = settings.breakIdeas ?? true;
   return options;
 };

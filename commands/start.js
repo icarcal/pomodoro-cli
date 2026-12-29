@@ -18,8 +18,10 @@ const KEYS = `space: pause   s: skip   +: ${EXTRA_MINUTES} more minutes   q: qui
 const saveSession = ({ minutes }, task) => {
   try {
     addSession({ end: new Date(), minutes, task });
+    return true;
   } catch (err) {
     screen.error(`Could not save the session: ${err.message}`);
+    return false;
   }
 };
 
@@ -41,23 +43,10 @@ const start = (options) => {
     && createIdeaPicker(options.breakIdeas === true ? undefined : options.breakIdeas.map(cleanText));
   // A background job (`pomodoro-cli &`) must not take over the terminal.
   const big = options.big && isForeground();
-  let finishedToday = options.goal && countFinishedToday();
   let current;
   let quitting = false;
 
   const commandDetails = ({ type, minutes }) => ({ type, minutes, task: options.addTask });
-
-  /**
-   * Counts again after a session. Returns true when it is the one that reaches the goal.
-   */
-  const updateGoal = () => {
-    if (!options.goal) {
-      return false;
-    }
-    const before = finishedToday;
-    finishedToday = countFinishedToday();
-    return before < options.goal && finishedToday >= options.goal;
-  };
 
   /**
    * Runs one timer. The promise resolves to true when time is up, or false when it is skipped.
@@ -67,7 +56,7 @@ const start = (options) => {
     const view = {
       label: [
         options.cycle && pomodoro.label,
-        options.goal && `${finishedToday}/${options.goal} today`,
+        options.goal && `${countFinishedToday()}/${options.goal} today`,
       ].filter(Boolean).join('  '),
       task: options.addTask,
       color: options.progressColor,
@@ -193,12 +182,12 @@ const start = (options) => {
         runCommand(options.endCommand, commandDetails(pomodoro));
       }
       if (finished) {
-        if (options.history && FOCUS_TYPES.includes(pomodoro.type)) {
-          saveSession(pomodoro, options.addTask);
-        }
+        const isSaved = options.history && FOCUS_TYPES.includes(pomodoro.type) && saveSession(pomodoro, options.addTask);
+        // Only the session that reaches the goal, even when several timers run.
+        const reachedGoal = isSaved && options.goal && countFinishedToday() === options.goal;
         idea = pickIdea && pomodoro.type === 'work' ? pickIdea() : undefined;
         const message = [
-          updateGoal() && `You reached your daily goal of ${options.goal}!`,
+          reachedGoal && `You reached your daily goal of ${options.goal}!`,
           pomodoro.message,
           idea && `Idea: ${idea}.`,
         ].filter(Boolean).join(' ');

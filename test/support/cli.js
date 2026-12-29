@@ -33,7 +33,7 @@ const runCli = (args, { env = {}, files = {}, onStart = () => {} } = {}) => new 
     fs.rmSync(home, { recursive: true, force: true });
     resolve({ code, signal, stdout, stderr, notifications: shown, history });
   });
-  onStart(child);
+  onStart(child, home);
 });
 
 module.exports = { runCli, ROOT };
