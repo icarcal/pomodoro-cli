@@ -64,10 +64,12 @@ Pushing a version tag publishes to npm, and a published version can never be reu
 From an up-to-date `master` with no uncommitted changes:
 
 ```sh
-npm version minor   # or patch, major
+npm version patch   # or minor, major
 git push --follow-tags
 ```
 
 `npm version` updates `package.json` and `package-lock.json`, commits, and creates the tag. The workflow stops if the tag and `package.json` disagree. Pre-releases such as `1.0.0-beta.1` are published under the `next` dist-tag.
+
+The new version can take a few minutes to appear on npm after the workflow finishes. Until then `npm view pomodoro-cli version` shows the old one; do not tag again.
 
 Publishing uses [npm trusted publishing](https://docs.npmjs.com/trusted-publishers), so there is no npm token. The publisher on npmjs.com is tied to this repository and the file name `publish.yml`; renaming the workflow breaks publishing.
