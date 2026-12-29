@@ -109,6 +109,57 @@ describe('cli', { concurrency: 4 }, () => {
     assert.match(stderr, /cannot be used with/);
   });
 
+  const settings = (values) => ({ files: { '.pomodororc.json': JSON.stringify(values) } });
+
+  it('saves finished work, but not breaks', async () => {
+    const work = await runCli(['-t', '1', '--no-sound', '-a', 'email']);
+    const { minutes, task } = JSON.parse(work.history);
+    assert.deepStrictEqual({ minutes, task }, { minutes: 1, task: 'email' });
+    const pause = await runCli(['-s'], settings({ shortBreak: 1, sound: false }));
+    assert.strictEqual(pause.code, 0);
+    assert.strictEqual(pause.history, '');
+  });
+
+  it('does not save anything when the history is off', async () => {
+    const { code, history } = await runCli(['-t', '1'], settings({ history: false, sound: false }));
+    assert.strictEqual(code, 0);
+    assert.strictEqual(history, '');
+  });
+
+  it('uses the settings file, and the command line wins', async () => {
+    const fromFile = path.join(dir, 'from-file');
+    const fromArgs = path.join(dir, 'from-args');
+    const files = settings({ work: 2, sound: false, endCommand: saveDetails(fromFile) });
+    await runCli([], files);
+    await waitFor(isWritten(fromFile));
+    assert.strictEqual(fs.readFileSync(fromFile, 'utf8'), 'work,2,');
+    await runCli(['-t', '1', '--end-command', saveDetails(fromArgs)], files);
+    await waitFor(isWritten(fromArgs));
+    assert.strictEqual(fs.readFileSync(fromArgs, 'utf8'), 'timer,1,');
+    assert.strictEqual(fs.readFileSync(fromFile, 'utf8'), 'work,2,');
+  });
+
+  it('plays the sound from the command line even when the settings turn sound off', async () => {
+    const { stderr } = await runCli(['-t', '1', '-p', 'x.wav', '--player-binary', 'no-such-player'], settings({ sound: false }));
+    assert.match(stderr, /Could not play the sound/);
+  });
+
+  it('explains mistakes in the settings file, but still shows the help', async () => {
+    const files = settings({ work: 'abc' });
+    const { code, stderr } = await runCli([], files);
+    assert.strictEqual(code, 1);
+    assert.match(stderr, /pomodororc\.json: "work" must be a whole number/);
+    assert.strictEqual((await runCli(['--help'], files)).code, 0);
+  });
+
+  it('shows the stats', async () => {
+    const line = JSON.stringify({ end: new Date().toISOString(), minutes: 25, task: 'email' });
+    const { code, stdout } = await runCli(['stats'], { files: { '.pomodoro-history.jsonl': `${line}\n` }, env: { SPEED: '1' } });
+    assert.strictEqual(code, 0);
+    assert.match(stdout, /Today +1 pomodoro +25m/);
+    assert.match((await runCli(['stats'])).stdout, /No finished pomodoros yet/);
+  });
+
   // Windows cannot send SIGINT to another process.
   it('runs the interrupt command on Ctrl+C', { skip: process.platform === 'win32' }, async () => {
     const started = path.join(dir, 'interrupt-started');

@@ -19,7 +19,8 @@ describe('formatTime', () => {
 
 describe('choosePomodoro', () => {
   const cases = [[{}, 'work', 25], [{ shortbreak: true }, 'shortBreak', 5], [{ longbreak: true }, 'longBreak', 10],
-    [{ timer: 45, shortbreak: true }, 'timer', 45]];
+    [{ timer: 45, shortbreak: true }, 'timer', 45],
+    [{ shortbreak: true, minutes: { shortBreak: 7 } }, 'shortBreak', 7]];
   for (const [options, type, minutes] of cases) {
     it(`chooses ${type} for ${JSON.stringify(options)}`, () => {
       const pomodoro = choosePomodoro(options);
@@ -38,9 +39,14 @@ describe('choosePomodoro', () => {
 
 describe('createCycle', () => {
   it('takes a long break after the last round and starts again', () => {
-    const cycle = createCycle({ rounds: 2, workMinutes: 50 });
+    const cycle = createCycle({ rounds: 2, timer: 50 });
     const labels = Array.from({ length: 5 }, () => cycle.next().value).map(({ label, minutes }) => `${label}, ${minutes}`);
     assert.deepStrictEqual(labels, ['Work 1/2, 50', 'Short break, 5', 'Work 2/2, 50', 'Long break, 10', 'Work 1/2, 50']);
+  });
+
+  it('uses the times from the settings', () => {
+    const cycle = createCycle({ rounds: 1, minutes: { work: 40, longBreak: 20 } });
+    assert.deepStrictEqual([cycle.next().value.minutes, cycle.next().value.minutes], [40, 20]);
   });
 
   it('uses the normal work time by default', () => {

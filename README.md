@@ -20,6 +20,8 @@ Work 1/4  07:30 [=========                     ] 25:00  17:30 left, ends 14:32
 - Full pomodoro cycles: work, short breaks, and a long break after every 4 rounds
 - Progress bar with the time left, which also shows in the title of the terminal tab
 - Pause, skip and quit with one key
+- Stats of your finished pomodoros: today, this week and your streak
+- Your own defaults in a settings file
 - Desktop notification when the time is up, on Windows, macOS and Linux
 - Built-in sounds for work, breaks and custom timers, or your own sound file
 - Runs your own commands when a timer starts, ends or is interrupted
@@ -47,6 +49,7 @@ npx pomodoro-cli
 | `pomodoro-cli -l` | 10-minute long break |
 | `pomodoro-cli -t 45` | 45 minutes, or any whole number |
 | `pomodoro-cli --cycle` | Work and breaks, one after the other, until you quit |
+| `pomodoro-cli stats` | Show your finished pomodoros |
 
 ### Keys
 
@@ -112,6 +115,49 @@ Keep a log of finished pomodoros:
 ```sh
 pomodoro-cli --end-command "date >> ~/pomodoros.log"
 ```
+
+More ideas, such as setting your Slack status or pausing music, are in [Integrations](docs/integrations.md).
+
+## Settings file
+
+Put your own defaults in `.pomodororc.json` in your home folder. Every setting is optional, and command-line options win over the file.
+
+```json
+{
+  "work": 50,
+  "shortBreak": 10,
+  "longBreak": 20,
+  "rounds": 3,
+  "color": "green",
+  "sound": "~/sounds/bell.mp3"
+}
+```
+
+| Setting | Value |
+|---|---|
+| `work`, `shortBreak`, `longBreak` | Minutes |
+| `rounds` | Work sessions before a long break, with `--cycle` |
+| `color` | Progress bar color |
+| `sound` | `false` for no sound, or the path to your own sound file |
+| `playerBinary` | Program that plays the sound |
+| `startCommand`, `endCommand`, `interruptCommand` | Shell commands, like the options with the same names |
+| `history` | `false` to stop saving finished pomodoros |
+
+## Stats
+
+```
+$ pomodoro-cli stats
+Today      3 pomodoros   1h 15m
+This week  12 pomodoros  5h
+Total      80 pomodoros  33h 20m
+Streak     4 days
+
+This week by task
+  write report  5  2h 5m
+  email         1  25m
+```
+
+Every work session or `-t` timer that reaches the end counts; breaks and skipped timers do not. The data stays on your computer, in `.pomodoro-history.jsonl` in your home folder. Delete that file to start over.
 
 ## Troubleshooting
 

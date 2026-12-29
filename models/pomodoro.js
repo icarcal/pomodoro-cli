@@ -12,14 +12,17 @@ const getPomodoro = (type, minutes = pomodoroConfig[type].minutes) => (
 /**
  * Chooses the timer for the command-line options. A specific time wins over the breaks.
  */
-const choosePomodoro = ({ shortbreak, longbreak, timer }) => {
+const choosePomodoro = ({ shortbreak, longbreak, timer, minutes = {} }) => {
   if (timer) {
     return getPomodoro('timer', timer);
   }
+  let type = 'work';
   if (longbreak) {
-    return getPomodoro('longBreak');
+    type = 'longBreak';
+  } else if (shortbreak) {
+    type = 'shortBreak';
   }
-  return getPomodoro(shortbreak ? 'shortBreak' : 'work');
+  return getPomodoro(type, minutes[type]);
 };
 
 module.exports = { pomodoroConfig, getPomodoro, choosePomodoro };
