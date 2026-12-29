@@ -57,6 +57,26 @@ const startOfDay = (date, daysBefore = 0) => (
   new Date(date.getFullYear(), date.getMonth(), date.getDate() - daysBefore)
 );
 
+const daysSinceMonday = (date) => (date.getDay() + 6) % 7;
+
+/**
+ * Finished sessions of the last `days` local days, today included, oldest first.
+ */
+const countByDay = (sessions, now, days) => {
+  const counts = new Map();
+  sessions.filter(({ end }) => end <= now).forEach(({ end }) => {
+    const day = startOfDay(end).getTime();
+    counts.set(day, (counts.get(day) || 0) + 1);
+  });
+
+  return Array.from({ length: days }, (_, index) => {
+    const date = startOfDay(now, days - 1 - index);
+    return { date, count: counts.get(date.getTime()) || 0 };
+  });
+};
+
+const countToday = (sessions, now = new Date()) => countByDay(sessions, now, 1)[0].count;
+
 const sum = (sessions) => ({
   count: sessions.length,
   minutes: sessions.reduce((total, { minutes }) => total + minutes, 0),
@@ -147,4 +167,14 @@ const formatStats = ({ today, week, total, streak, tasks }) => {
   return lines.join('\n');
 };
 
-module.exports = { DEFAULT_FILE, addSession, readSessions, getStats, formatStats };
+module.exports = {
+  DEFAULT_FILE,
+  addSession,
+  readSessions,
+  countByDay,
+  countToday,
+  daysSinceMonday,
+  getStats,
+  formatStats,
+  plural,
+};
