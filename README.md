@@ -18,7 +18,7 @@ $ pomodoro-cli
 
 - Progress bar in the terminal, in the color you choose
 - Desktop notification when the time is up, on Windows, macOS and Linux
-- Optional sound at the end
+- Built-in sounds for work, breaks and custom timers, or your own sound file
 - Runs your own commands when a timer starts, ends or is interrupted
 
 ## Install
@@ -54,7 +54,8 @@ Press <kbd>Ctrl</kbd>+<kbd>C</kbd> to stop a timer early.
 | `-l, --longbreak` | Start a long break |
 | `-t, --timer <time>` | Set the time in minutes |
 | `-c, --progress-color <color>` | Progress bar color, from the [colors.js text colors](https://github.com/Marak/colors.js#text-colors) (default: `red`) |
-| `-p, --play-sound <filepath>` | Play a sound file when the timer ends |
+| `-p, --play-sound <filepath>` | Play your own sound file when the timer ends, instead of the built-in one |
+| `--no-sound` | Do not play any sound |
 | `--player-binary <name>` | Program that plays the sound (default: the first supported one found) |
 | `--start-command <command>` | Run a shell command when the timer starts |
 | `--end-command <command>` | Run a shell command when the timer ends |
@@ -73,7 +74,7 @@ Take a short break with a green bar:
 pomodoro-cli -s -c green
 ```
 
-Play a sound at the end, with a specific player:
+Use your own sound, with a specific player:
 
 ```sh
 pomodoro-cli -p ~/sounds/bell.mp3 --player-binary mpg123
@@ -89,7 +90,8 @@ pomodoro-cli --end-command "date >> ~/pomodoros.log"
 
 - **No notification on Linux:** install `notify-send`. It is in the `libnotify-bin` package on Debian and Ubuntu.
 - **No notification on Windows or macOS:** check that notifications are allowed and that Do Not Disturb is off.
-- **No sound:** install a command-line player such as `mpg123` or `mplayer`, or choose one with `--player-binary`.
+- **No sound on Linux:** install a player such as `aplay` (package `alsa-utils`) or `paplay` (package `pulseaudio-utils`).
+- **Your own sound does not play:** install a player that supports its format, such as `mpg123` for MP3, and choose it with `--player-binary`.
 
 ## Contributing
 

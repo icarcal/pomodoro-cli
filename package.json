@@ -6,7 +6,8 @@
   "files": [
     "helpers",
     "images",
-    "models"
+    "models",
+    "sounds"
   ],
   "scripts": {
     "test": "echo \"Error: no test specified\" && exit 1",
