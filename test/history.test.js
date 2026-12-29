@@ -3,7 +3,9 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
-const { DEFAULT_FILE, addSession, readSessions, getStats, formatStats } = require('../models/history');
+const {
+  DEFAULT_FILE, addSession, readSessions, countByDay, countToday, getStats, formatStats,
+} = require('../models/history');
 
 // Months are 1-based here, unlike in the Date constructor.
 const at = (year, month, day, hour = 12, minute = 0) => new Date(year, month - 1, day, hour, minute);
@@ -190,6 +192,47 @@ describe('getStats', () => {
 
       const weekEdges = [session(at(2026, 10, 25, 23, 50)), session(at(2026, 10, 26, 0, 10))];
       assert.equal(getStats(weekEdges, lateSunday).week.count, 1);
+    });
+  });
+});
+
+describe('countByDay', () => {
+  const now = at(2026, 3, 2, 15);
+
+  test('counts local days, oldest first, without the future', () => {
+    const sessions = [
+      at(2026, 3, 2, 0), now, at(2026, 3, 2, 16), at(2026, 3, 3),
+      at(2026, 3, 1, 23, 59), at(2026, 2, 28, 0), at(2026, 2, 27, 23, 59),
+    ].map((end) => session(end));
+
+    assert.deepEqual(countByDay(sessions, now, 3), [
+      { date: at(2026, 2, 28, 0), count: 1 },
+      { date: at(2026, 3, 1, 0), count: 1 },
+      { date: at(2026, 3, 2, 0), count: 2 },
+    ]);
+    assert.equal(countToday(sessions, now), 2);
+  });
+
+  test('countToday uses the current time by default', () => {
+    assert.equal(countToday([]), 0);
+    assert.equal(countToday([session(new Date())]), 1);
+  });
+
+  describe('when the clocks change', () => {
+    const { timeZone } = Intl.DateTimeFormat().resolvedOptions();
+    beforeEach(() => { process.env.TZ = 'America/New_York'; });
+    afterEach(() => { process.env.TZ = timeZone; });
+
+    test('has each day once', () => {
+      [[2026, 3, 10], [2026, 11, 3]].forEach(([year, month, day]) => {
+        const dates = [3, 2, 1, 0].map((before) => at(year, month, day - before, 0));
+        const sessions = dates.flatMap((date) => [
+          session(date),
+          session(new Date(date.getFullYear(), date.getMonth(), date.getDate(), 23, 30)),
+        ]);
+        const counts = countByDay(sessions, at(year, month, day, 23, 45), 4);
+        assert.deepEqual(counts, dates.map((date) => ({ date, count: 2 })));
+      });
     });
   });
 });
