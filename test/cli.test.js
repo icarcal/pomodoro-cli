@@ -129,6 +129,34 @@ describe('cli', { concurrency: 4 }, () => {
     assert.doesNotMatch(off.notifications[0].message, /Idea/);
   });
 
+  it('celebrates only the session that reaches the daily goal', async () => {
+    const line = `${JSON.stringify({ end: new Date().toISOString(), minutes: 25 })}\n`;
+    const run = (sessions) => runCli([], {
+      files: {
+        '.pomodororc.json': JSON.stringify({ work: 1, sound: false, goal: 2 }),
+        '.pomodoro-history.jsonl': line.repeat(sessions),
+      },
+    });
+    const [first, second, third] = await Promise.all([run(0), run(1), run(2)]);
+    assert.doesNotMatch(first.notifications[0].message, /daily goal/);
+    assert.match(second.notifications[0].message, /You reached your daily goal of 2!/);
+    assert.doesNotMatch(third.notifications[0].message, /daily goal/);
+  });
+
+  it('starts a task from the list', async () => {
+    const files = { '.pomodoro-tasks.json': JSON.stringify({ nextId: 2, tasks: [{ id: 1, name: 'email' }] }) };
+    const { history } = await runCli(['-t', '1', '--no-sound', '--task', '1'], { files });
+    assert.strictEqual(JSON.parse(history).task, 'email');
+    const unknown = await runCli(['--task', '9'], { files });
+    assert.strictEqual(unknown.code, 1);
+    assert.strictEqual(unknown.stderr.trim().split('\n').length, 1);
+  });
+
+  it('keeps options after "task add" in the name or rejects them', async () => {
+    const { code } = await runCli(['task', 'add', 'call', '-t', '5', 'mum']);
+    assert.strictEqual(code, 1);
+  });
+
   it('does not save anything when the history is off', async () => {
     const { code, history } = await runCli(['-t', '1'], settings({ history: false, sound: false }));
     assert.strictEqual(code, 0);

@@ -1,4 +1,5 @@
 const fs = require('fs');
+const { resolveTask } = require('../models/tasks');
 const { isBar, isColor } = require('./bar');
 const { isTheme, themes } = require('./themes');
 const { SettingsError, loadSettings } = require('./settings');
@@ -44,10 +45,28 @@ const getOptions = (program) => {
     program.error(`Sound file not found: ${options.playSound}`);
   }
 
+  if (options.task) {
+    try {
+      options.addTask = resolveTask(options.task);
+    } catch (err) {
+      program.error(err.message);
+    }
+  }
+
   options.minutes = { work: settings.work, shortBreak: settings.shortBreak, longBreak: settings.longBreak };
   options.history = settings.history !== false;
+  options.goal = settings.goal;
   options.breakIdeas = settings.breakIdeas ?? true;
   return options;
 };
 
-module.exports = getOptions;
+// Stats must work even when the settings file has a mistake.
+const getGoal = () => {
+  try {
+    return loadSettings().goal;
+  } catch {
+    return undefined;
+  }
+};
+
+module.exports = { getGoal, getOptions };
