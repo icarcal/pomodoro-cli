@@ -4,6 +4,7 @@
   "description": "Simple pomodoro timer cli",
   "main": "index.js",
   "files": [
+    "commands",
     "helpers",
     "images",
     "models",

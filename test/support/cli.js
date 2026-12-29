@@ -8,11 +8,12 @@ const { spawn } = require('child_process');
 const ROOT = path.join(__dirname, '../..');
 
 /**
- * Runs the CLI with a fast clock and an empty home directory.
+ * Runs the CLI with a fast clock and a temporary home directory that contains `files`.
  */
-const runCli = (args, { env = {}, onStart = () => {} } = {}) => new Promise((resolve, reject) => {
+const runCli = (args, { env = {}, files = {}, onStart = () => {} } = {}) => new Promise((resolve, reject) => {
   const home = fs.mkdtempSync(path.join(os.tmpdir(), 'pomodoro-'));
   const notifications = path.join(home, 'notifications');
+  Object.entries(files).forEach(([name, content]) => fs.writeFileSync(path.join(home, name), content));
   const child = spawn(process.execPath, ['-r', path.join(__dirname, 'fast.js'), 'index.js', ...args], {
     cwd: ROOT,
     env: { ...process.env, HOME: home, USERPROFILE: home, NOTIFICATIONS: notifications, ...env },
@@ -27,8 +28,10 @@ const runCli = (args, { env = {}, onStart = () => {} } = {}) => new Promise((res
     const shown = fs.existsSync(notifications)
       ? fs.readFileSync(notifications, 'utf8').trim().split('\n').map(JSON.parse)
       : [];
+    const historyFile = path.join(home, '.pomodoro-history.jsonl');
+    const history = fs.existsSync(historyFile) ? fs.readFileSync(historyFile, 'utf8') : '';
     fs.rmSync(home, { recursive: true, force: true });
-    resolve({ code, signal, stdout, stderr, notifications: shown });
+    resolve({ code, signal, stdout, stderr, notifications: shown, history });
   });
   onStart(child);
 });
