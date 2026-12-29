@@ -1,6 +1,7 @@
 const path = require('path');
 const notifier = require('node-notifier');
 const createSound = require('./sound');
+const screen = require('./screen');
 
 /**
  * Shows the notification and plays the sound. The promise resolves when both have finished:
@@ -18,7 +19,7 @@ const notify = (pomodoro, options) => {
       sound: options.sound && !playSound,
     }, (err) => {
       if (err) {
-        console.error(`Could not show the notification: ${err.message || err}`);
+        screen.error(`Could not show the notification: ${err.message || err}`);
       }
       resolve();
     });

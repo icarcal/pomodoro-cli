@@ -2,6 +2,7 @@ const path = require('path');
 const { spawn } = require('child_process');
 const playSound = require('play-sound');
 const { withTimeLimit } = require('./time');
+const screen = require('./screen');
 
 const isWindows = process.platform === 'win32';
 
@@ -40,7 +41,7 @@ const createWindowsPlayer = (script) => ({
 
 const report = (err) => {
   if (err) {
-    console.error(`Could not play the sound: ${err.message || `the player exited with code ${err}`}`);
+    screen.error(`Could not play the sound: ${err.message || `the player exited with code ${err}`}`);
   }
 };
 

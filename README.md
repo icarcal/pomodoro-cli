@@ -13,7 +13,7 @@ A simple [Pomodoro](https://en.wikipedia.org/wiki/Pomodoro_Technique) timer for 
 
 ```
 $ pomodoro-cli --cycle
-space: pause   s: skip   q: quit
+space: pause   s: skip   +: 5 more minutes   q: quit
 Work 1/4  07:30 [=========                     ] 25:00  17:30 left, ends 14:32
 ```
 
@@ -168,9 +168,9 @@ Put your own defaults in `.pomodororc.json` in your home folder. Every setting i
 |---|---|
 | `work`, `shortBreak`, `longBreak` | Minutes |
 | `rounds` | Work sessions before a long break, with `--cycle` |
-| `confirm` | `true` to wait for a key before each new timer, with `--cycle` |
+| `confirm` | `true` to wait for a key before each new timer, with `--cycle`; `--no-confirm` turns it off once |
 | `theme` | Color and bar in one, like `--theme`; `color` and `bar` win over it |
-| `big` | `true` for the big clock |
+| `big` | `true` for the big clock; `--no-big` turns it off once |
 | `color` | Progress bar color, or two such as `"green,gray"` |
 | `bar` | Progress bar characters, like `--bar` |
 | `sound` | `false` for no sound, or the path to your own sound file |

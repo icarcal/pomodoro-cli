@@ -49,7 +49,7 @@ CommonJS, no TypeScript.
 - Time comes from the clock, not from counting ticks, so a sleeping computer does not delay the end.
 - While keys are active the terminal is in raw mode, so Ctrl+C and Ctrl+Z arrive as keys and `helpers/keys.js` turns them into signals.
 - Several keys can arrive at once. `helpers/keys.js` handles them one by one, so that each acts on the current timer.
-- The big clock uses the alternate screen. Leave it with `screen.endLine()` on every path, and use `note` instead of printing while it is open.
+- The big clock uses the alternate screen. Leave it with `screen.endLine()` on every path, and use `note` instead of printing while it is open. Report problems with `screen.error()`, which keeps them until the clock closes.
 - The bar only draws in a real terminal. With piped output, a silent run is normal.
 - `--start-command`, `--end-command` and `--interrupt-command` run in a shell on purpose. Only take them from the command line or the user's own settings file.
 

@@ -4,7 +4,7 @@ const { addSession } = require('../models/history');
 const { choosePomodoro } = require('../models/pomodoro');
 const Timer = require('../models/timer');
 const { cleanText } = require('../helpers/bar');
-const listenForKeys = require('../helpers/keys');
+const { isForeground, listenForKeys } = require('../helpers/keys');
 const notify = require('../helpers/notification');
 const { runCommand, waitForCommands } = require('../helpers/command');
 const screen = require('../helpers/screen');
@@ -19,7 +19,7 @@ const saveSession = ({ minutes }, task) => {
   try {
     addSession({ end: new Date(), minutes, task });
   } catch (err) {
-    console.error(`Could not save the session: ${err.message}`);
+    screen.error(`Could not save the session: ${err.message}`);
   }
 };
 
@@ -30,6 +30,8 @@ const start = (options) => {
 
   const pickIdea = options.breakIdeas
     && createIdeaPicker(options.breakIdeas === true ? undefined : options.breakIdeas.map(cleanText));
+  // A background job (`pomodoro-cli &`) must not take over the terminal.
+  const big = options.big && isForeground();
   let current;
   let quitting = false;
 
@@ -45,7 +47,7 @@ const start = (options) => {
       task: options.addTask,
       color: options.progressColor,
       bar: options.bar,
-      big: options.big,
+      big,
       note,
     };
     const draw = () => screen.draw(timer, view);
@@ -96,6 +98,7 @@ const start = (options) => {
 
     current = {
       pomodoro,
+      waiting: true,
       stop: () => clearInterval(keepAlive),
       skip: () => end(false),
       togglePause: () => end(true),
@@ -107,7 +110,7 @@ const start = (options) => {
     quitting = true;
     stopListening();
     current.stop();
-    if (options.interruptCommand) {
+    if (options.interruptCommand && !current.waiting) {
       await runCommand(options.interruptCommand, commandDetails(current.pomodoro));
     }
     await waitForCommands();
