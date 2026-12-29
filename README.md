@@ -52,7 +52,8 @@ Press <kbd>Ctrl</kbd>+<kbd>C</kbd> to stop a timer early.
 |---|---|
 | `-s, --shortbreak` | Start a short break |
 | `-l, --longbreak` | Start a long break |
-| `-t, --timer <time>` | Set the time in minutes |
+| `-t, --timer <minutes>` | Set the time in minutes |
+| `-a, --add-task <task>` | Show what you are working on, next to the bar and in the notification |
 | `-c, --progress-color <color>` | Progress bar color, from the [colors.js text colors](https://github.com/Marak/colors.js#text-colors) (default: `red`) |
 | `-p, --play-sound <filepath>` | Play your own sound file when the timer ends, instead of the built-in one |
 | `--no-sound` | Do not play any sound |
@@ -66,7 +67,15 @@ Press <kbd>Ctrl</kbd>+<kbd>C</kbd> to stop a timer early.
 > [!WARNING]
 > The three command options are passed directly to a shell, with your user's permissions. Only use commands you trust.
 
+The commands can read these environment variables: `POMODORO_TYPE` (`work`, `shortBreak`, `longBreak` or `timer`), `POMODORO_MINUTES` and `POMODORO_TASK`.
+
 ### Examples
+
+Work on a task:
+
+```sh
+pomodoro-cli -a "write report"
+```
 
 Take a short break with a green bar:
 
@@ -101,6 +110,7 @@ Issues and pull requests are welcome.
 git clone https://github.com/icarcal/pomodoro-cli.git
 cd pomodoro-cli
 npm install
+npm test
 node index.js -t 1
 ```
 

@@ -1,147 +1,92 @@
 #!/usr/bin/env node
 'use strict';
 
-const process = require('process');
-const path = require('path');
-const notifier = require('node-notifier');
-const progress = require('progress');
-const colors = require('colors');
 const { program } = require('commander');
-const pomodoro = require('./models/pomodoro');
-const createSound = require('./helpers/sound');
-const { spawn } = require('child_process');
+const { choosePomodoro } = require('./models/pomodoro');
+const Timer = require('./models/timer');
+const { parseColor, renderBar } = require('./helpers/bar');
+const { parseMinutes } = require('./helpers/time');
+const notify = require('./helpers/notification');
+const runCommand = require('./helpers/command');
 const { version } = require('./package.json');
 
-const APP = {
-  getPomodoroType: ({ shortbreak, longbreak, timer }) => {
-    let timerTypeKey = 'default';
-    const types = [
-      {shortbreak},
-      {longbreak},
-      {timer}
-    ];
-
-    types.filter((type) => {
-      const key = Object.keys(type)[0];
-
-      if (type[key]) {
-        timerTypeKey = key;
-      }
-    });
-
-    return timerTypeKey;
-  },
-}
+const SHELL_WARNING = 'WARNING: it runs in a shell with your permissions, use with caution!';
 
 program
+  .name('pomodoro-cli')
+  .description('A simple pomodoro timer for the terminal')
   .version(version)
-  .usage('Pomodoro cli - a simple pomodoro for terminal')
-  .option('-s, --shortbreak', 'Add short break timer')
-  .option('-l, --longbreak', 'Add long break timer')
-  .option('-t, --timer <time>', 'Add specific time in minutes', parseInt)
-  .option('-p, --play-sound <filepath>', 'Play your own sound file when the timer expires, instead of the default sound')
+  .option('-s, --shortbreak', 'Start a short break')
+  .option('-l, --longbreak', 'Start a long break')
+  .option('-t, --timer <minutes>', 'Set the time in minutes', parseMinutes)
+  .option('-a, --add-task <task>', 'Show what you are working on')
+  .option('-c, --progress-color <color>', 'Color of the progress bar', parseColor, 'red')
+  .option('-p, --play-sound <filepath>', 'Play your own sound file at the end, instead of the built-in one')
   .option('--no-sound', 'Do not play any sound')
-  .option('--player-binary <name>', 'System binary to use for playing sounds, default auto selects')
-  .option('--start-command <filepath>', 'Execute a shell command ansynchronously at the start of the timer. WARNING: The command is passed directly to a shell with the same user permissions this program runs under -- use with caution!')
-  .option('--end-command <filepath>', 'Execute a shell command ansynchronously at the end of the timer. WARNING: The command is passed directly to a shell with the same user permissions this program runs under -- use with caution!')
-  .option('--interrupt-command <filepath>', 'Execute a shell command prior to exiting from a SIGINT signal. WARNING: The command is passed directly to a shell with the same user permissions this program runs under -- use with caution!')
-  .option('-c, --progress-color <color>', 'Color of the progress bar, as a valid colors.js text color', 'red')
-  .option('-a, --add-task <task>', 'Add a new task', 'task')
+  .option('--player-binary <name>', 'Program that plays the sound (default: the first one found)')
+  .option('--start-command <command>', `Run a command when the timer starts. ${SHELL_WARNING}`)
+  .option('--end-command <command>', `Run a command when the timer ends. ${SHELL_WARNING}`)
+  .option('--interrupt-command <command>', `Run a command when you press Ctrl+C. ${SHELL_WARNING}`)
   .allowExcessArguments()
   .parse(process.argv);
 
 const options = program.opts();
+const screen = process.stderr;
 
-const init = () => {
+const run = (pomodoro) => {
+  const details = { type: pomodoro.type, minutes: pomodoro.minutes, task: options.addTask };
+  const timer = new Timer(pomodoro.minutes * 60);
+
+  const draw = () => {
+    if (screen.isTTY) {
+      const line = renderBar({
+        elapsed: timer.elapsed,
+        total: timer.total,
+        task: options.addTask,
+        color: options.progressColor,
+        // Writing in the last column makes some terminals wrap.
+        width: (screen.columns || 80) - 1,
+      });
+      screen.write(`\r${line}\x1b[K`);
+    }
+  };
+  const stop = () => {
+    clearInterval(interval);
+    // From here on, Ctrl+C exits right away.
+    process.removeListener('SIGINT', interrupt);
+    if (screen.isTTY) {
+      screen.write('\n');
+    }
+  };
+  const interrupt = async () => {
+    stop();
+    if (options.interruptCommand) {
+      await runCommand(options.interruptCommand, details);
+    }
+    // 130 is the exit code for SIGINT.
+    process.exit(130);
+  };
+  const finish = async () => {
+    stop();
+    if (options.endCommand) {
+      runCommand(options.endCommand, details);
+    }
+    await notify(pomodoro, options);
+    process.exit(0);
+  };
 
   if (options.startCommand) {
-    runCommand(options.startCommand);
+    runCommand(options.startCommand, details);
   }
-
-  const pomodoroType = APP.getPomodoroType(options);
-
-  pomodoro.setConfig(pomodoroType, options.timer);
-
-  var bar = new progress(':timerFrom [:bar] :timerTo'[options.progressColor], {
-    complete: '=',
-    incomplete: ' ',
-    width: process.stdout.columns,
-    total: pomodoro.totalSeconds(),
-    timerTo: pomodoro.getTime('timerTo'),
-    timerFrom: pomodoro.getTime('timerFrom'),
-    callback: () => {
-      // The process now outlives the timer while the notification is shown.
-      clearInterval(interval);
-      process.removeAllListeners('SIGINT');
-      notify();
-    }
-  });
-
-  if (options.interruptCommand) {
-    process.on('SIGINT', function() {
-      const callback = function(_code) {
-        // 130 is the exit code for SIGINT.
-        process.exit(130);
-      }
-      runCommand(options.interruptCommand, callback);
-    });
-  }
+  process.on('SIGINT', interrupt);
 
   const interval = setInterval(() => {
-    tick(bar);
-  },1000);
+    draw();
+    if (timer.done) {
+      finish();
+    }
+  }, 250);
+  draw();
 };
 
-const tick = (bar) => {
-  bar.tick(1, {
-    timerFrom: pomodoro.getTime('timerFrom'),
-    timerTo: pomodoro.getTime('timerTo')
-  });
-
-  pomodoro.tick();
-};
-
-const notify = () => {
-  const playSound = createSound(options, pomodoro.getSound());
-
-  const notified = new Promise((resolve) => {
-    notifier.notify({
-      title: 'Pomodoro Cli',
-      message: pomodoro.getMessage(),
-      icon: path.join(__dirname, 'images/pomodoro.png'),
-      // Without a player, fall back to the notification's own sound.
-      sound: options.sound && !playSound,
-    }, (err) => {
-      if (err) {
-        console.error(`Could not show the notification: ${err.message || err}`);
-      }
-      resolve();
-    });
-  });
-  const played = playSound && playSound();
-
-  if (options.endCommand) {
-    runCommand(options.endCommand);
-  }
-
-  // Exiting earlier would cut off the notification and the sound on Windows.
-  Promise.all([notified, played]).then(() => process.exit(0));
-};
-
-const runCommand = (command, callback) => {
-  const child = spawn(command, {
-    stdio: 'ignore',
-    shell: true,
-    detached: true,
-  });
-  if (typeof callback === 'function') {
-    child.on('close', (code) => {
-      callback(code);
-    });
-  }
-  child.on('error', function (err) {
-    throw err;
-  });
-}
-
-init();
+run(choosePomodoro(options));
