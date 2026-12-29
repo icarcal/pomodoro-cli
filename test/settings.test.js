@@ -82,7 +82,7 @@ test('rejects invalid values', () => {
     shortBreak: [minutes, [0]],
     longBreak: [minutes, [[]]],
     rounds: ['a whole number, 1 or more', [0, 2.5, '4']],
-    color: ['the name of a color, such as "red"', ['', 1, null]],
+    color: ['the name of a color, such as "red", or two, such as "green,gray"', ['', 1, null]],
     sound: ['true, false or the path to a sound file', ['', ' ', 1, null, {}]],
     playerBinary: [text, ['', false]],
     startCommand: [text, ['', 1]],
