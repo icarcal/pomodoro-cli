@@ -37,6 +37,7 @@ const start = (options) => {
       label: options.cycle && pomodoro.label,
       task: options.addTask,
       color: options.progressColor,
+      bar: options.bar,
     };
     const draw = () => screen.draw(timer, view);
     const stop = () => {

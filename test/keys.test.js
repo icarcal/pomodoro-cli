@@ -89,6 +89,11 @@ describe('keys', { skip: !hasTerminal, concurrency: 4 }, () => {
     assert.strictEqual(shown, false);
   });
 
+  it('draws the bar with custom characters', async () => {
+    const { text } = await runInTerminal([['left', 'q']], ['-t', '100', '--bar', '#-'], 1);
+    assert.match(text, /\[#*-{10,}\]/);
+  });
+
   it('shows the time left in the title of the tab and clears it', async () => {
     const { raw } = await runInTerminal([['left', 'q']], ['-t', '100', '-a', 'email'], 1);
     assert.ok(raw.includes('\x1b]0;100:00 email\x07'));

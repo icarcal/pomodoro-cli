@@ -8,7 +8,7 @@ const { stripVTControlCharacters } = require('util');
 const { pomodoroConfig, choosePomodoro } = require('../models/pomodoro');
 const createCycle = require('../models/cycle');
 const Timer = require('../models/timer');
-const { renderBar, textWidth } = require('../helpers/bar');
+const { isBar, renderBar, textWidth } = require('../helpers/bar');
 const { formatTime } = require('../helpers/time');
 
 describe('formatTime', () => {
@@ -87,9 +87,18 @@ describe('Timer', () => {
   });
 });
 
+describe('isBar', () => {
+  for (const text of ['= ', '#-', '=>-', '🍅·', '👩‍💻🔥·']) {
+    it(`accepts ${JSON.stringify(text)}`, () => assert.strictEqual(isBar(text), true));
+  }
+  for (const text of ['', '=', '====', '=\n', '\x1b[', '=\u200b', '=\t']) {
+    it(`rejects ${JSON.stringify(text)}`, () => assert.strictEqual(isBar(text), false));
+  }
+});
+
 describe('renderBar', () => {
   const render = (options) => stripVTControlCharacters(renderBar({
-    elapsed: 450, total: 1500, endsAt: new Date(2026, 0, 1, 14, 32), color: 'red', width: 40, ...options,
+    elapsed: 450, total: 1500, endsAt: new Date(2026, 0, 1, 14, 32), color: 'red', bar: '= ', width: 40, ...options,
   }));
 
   it('shows the times and the progress', () => {
@@ -102,6 +111,22 @@ describe('renderBar', () => {
 
   it('shows that it is paused, even in a narrow terminal', () => {
     assert.match(render({ paused: true }), /\] 25:00 {2}paused$/);
+  });
+
+  it('uses custom characters', () => {
+    assert.match(render({ bar: '#-' }), /\[#{7}-{19}\]/);
+    assert.match(render({ bar: '=>-' }), /\[={6}>-{19}\]/);
+    assert.match(render({ bar: '=>-', elapsed: 1500 }), /\[={26}\]/);
+  });
+
+  it('keeps the same width with wide characters, at any point', () => {
+    for (const bar of ['🍅·', '🍅🔥🌱', '█░', '▶️-', '👩‍💻·', '日本']) {
+      for (let elapsed = 0; elapsed <= 1500; elapsed += 50) {
+        for (const width of [39, 40]) {
+          assert.strictEqual(textWidth(render({ bar, elapsed, width })), width, `${bar} ${elapsed}`);
+        }
+      }
+    }
   });
 
   it('fits the width with any task', () => {
