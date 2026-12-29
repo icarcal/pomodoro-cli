@@ -73,7 +73,12 @@ const init = () => {
     total: pomodoro.totalSeconds(),
     timerTo: pomodoro.getTime('timerTo'),
     timerFrom: pomodoro.getTime('timerFrom'),
-    callback: notify
+    callback: () => {
+      // The process now outlives the timer while the notification is shown.
+      clearInterval(interval);
+      process.removeAllListeners('SIGINT');
+      notify();
+    }
   });
 
   if (options.interruptCommand) {
@@ -86,7 +91,7 @@ const init = () => {
     });
   }
 
-  setInterval(() => {
+  const interval = setInterval(() => {
     tick(bar);
   },1000);
 };
@@ -106,19 +111,23 @@ const notify = () => {
     message: pomodoro.getMessage(),
     icon: path.join(__dirname, 'images/pomodoro.png'),
     sound: options.playSound ? 'false' : 'true',
+  }, (err) => {
+    if (err) {
+      console.error(`Could not show the notification: ${err.message || err}`);
+    }
+    // Deferred because this callback can run before the sound and end command start.
+    setImmediate(() => process.exit(0));
   });
   if (options.playSound) {
     player.play(options.playSound, function(err) {
       if (err) {
-        throw err;
+        console.error(`Could not play the sound: ${err.message || err}`);
       }
     });
   }
   if (options.endCommand) {
     runCommand(options.endCommand);
   }
-  process.exit(0);
-
 };
 
 const runCommand = (command, callback) => {

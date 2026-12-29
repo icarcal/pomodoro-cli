@@ -26,26 +26,36 @@ Pomodoro.prototype.setConfig = function (type, timer) {
   this.setTimer(config.time, 'minutes');
 }
 
-Pomodoro.prototype.setTimer = (time, duration) => {
+Pomodoro.prototype.setTimer = function (time, duration) {
   this.timerFrom = moment.duration(0, 'seconds')
   this.timerTo = moment.duration(time, duration);
 }
 
-Pomodoro.prototype.setMessage = message => this.message = message;
+Pomodoro.prototype.setMessage = function (message) {
+  this.message = message;
+}
 
-Pomodoro.prototype.getTimerTo = () => this.timerTo;
+Pomodoro.prototype.getTimerTo = function () {
+  return this.timerTo;
+}
 
-Pomodoro.prototype.getMessage = () => this.message;
+Pomodoro.prototype.getMessage = function () {
+  return this.message;
+}
 
-Pomodoro.prototype.getTime = type => {
+Pomodoro.prototype.getTime = function (type) {
   const minutes = pad(this[type].minutes(), 0, 2);
   const seconds = pad(this[type].seconds(), 0, 2);
 
   return `${minutes}:${seconds}`;
 };
 
-Pomodoro.prototype.totalSeconds = () => this.timerTo.asSeconds()+1;
+Pomodoro.prototype.totalSeconds = function () {
+  return this.timerTo.asSeconds()+1;
+}
 
-Pomodoro.prototype.tick = () => this.timerFrom.add(1, 's');
+Pomodoro.prototype.tick = function () {
+  this.timerFrom.add(1, 's');
+}
 
 module.exports = new Pomodoro();
