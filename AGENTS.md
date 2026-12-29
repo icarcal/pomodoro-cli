@@ -61,7 +61,7 @@ The one-minute timer must draw the bar, show a notification, create `end.txt` an
 
 Pushing a version tag publishes to npm, and a published version can never be reused. Only release when a maintainer asks for it.
 
-From an up-to-date `master` with no uncommitted changes:
+From an up-to-date `main` with no uncommitted changes:
 
 ```sh
 npm version patch   # or minor, major
