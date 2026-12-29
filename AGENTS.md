@@ -18,13 +18,16 @@ CommonJS, no TypeScript.
 | `index.js` | Entry point: options and commands |
 | `commands/start.js` | Runs the timers |
 | `commands/stats.js` | Shows the finished pomodoros |
+| `commands/task.js` | Manages the task list |
 | `models/pomodoro.js` | `pomodoroConfig`: length, message and sound of each timer type |
 | `models/cycle.js` | Order of work and breaks for `--cycle` |
 | `models/breakIdeas.js` | Suggestions for breaks |
+| `models/tasks.js` | Stores the task list |
 | `models/history.js` | Saves finished sessions and computes the stats |
 | `models/timer.js` | Measures elapsed time with the clock, and pauses |
 | `helpers/bar.js` | Renders the progress line and checks colors |
 | `helpers/bigClock.js` | Renders the big clock |
+| `helpers/charts.js` | Renders the week, the year and the CSV for the stats |
 | `helpers/themes.js` | Color and bar of each theme |
 | `helpers/screen.js` | Draws the line or the big clock, and the title of the terminal tab |
 | `helpers/keys.js` | Listens for keys while a timer runs |
