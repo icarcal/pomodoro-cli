@@ -1,6 +1,6 @@
 const createIdeaPicker = require('../models/breakIdeas');
 const createCycle = require('../models/cycle');
-const { addSession } = require('../models/history');
+const { addSession, countToday, readSessions } = require('../models/history');
 const { choosePomodoro } = require('../models/pomodoro');
 const Timer = require('../models/timer');
 const { cleanText } = require('../helpers/bar');
@@ -23,6 +23,15 @@ const saveSession = ({ minutes }, task) => {
   }
 };
 
+const countFinishedToday = () => {
+  try {
+    return countToday(readSessions().sessions);
+  } catch {
+    // The user sees the problem when the next session is saved.
+    return 0;
+  }
+};
+
 const start = (options) => {
   const sessions = options.cycle
     ? createCycle(options)
@@ -32,10 +41,23 @@ const start = (options) => {
     && createIdeaPicker(options.breakIdeas === true ? undefined : options.breakIdeas.map(cleanText));
   // A background job (`pomodoro-cli &`) must not take over the terminal.
   const big = options.big && isForeground();
+  let finishedToday = options.goal && countFinishedToday();
   let current;
   let quitting = false;
 
   const commandDetails = ({ type, minutes }) => ({ type, minutes, task: options.addTask });
+
+  /**
+   * Counts again after a session. Returns true when it is the one that reaches the goal.
+   */
+  const updateGoal = () => {
+    if (!options.goal) {
+      return false;
+    }
+    const before = finishedToday;
+    finishedToday = countFinishedToday();
+    return before < options.goal && finishedToday >= options.goal;
+  };
 
   /**
    * Runs one timer. The promise resolves to true when time is up, or false when it is skipped.
@@ -43,7 +65,10 @@ const start = (options) => {
   const run = (pomodoro, note) => new Promise((resolve) => {
     const timer = new Timer(pomodoro.minutes * 60);
     const view = {
-      label: options.cycle && pomodoro.label,
+      label: [
+        options.cycle && pomodoro.label,
+        options.goal && `${finishedToday}/${options.goal} today`,
+      ].filter(Boolean).join('  '),
       task: options.addTask,
       color: options.progressColor,
       bar: options.bar,
@@ -172,7 +197,11 @@ const start = (options) => {
           saveSession(pomodoro, options.addTask);
         }
         idea = pickIdea && pomodoro.type === 'work' ? pickIdea() : undefined;
-        const message = idea ? `${pomodoro.message} Idea: ${idea}.` : pomodoro.message;
+        const message = [
+          updateGoal() && `You reached your daily goal of ${options.goal}!`,
+          pomodoro.message,
+          idea && `Idea: ${idea}.`,
+        ].filter(Boolean).join(' ');
         // Not awaited here, so that in a cycle the next timer starts right away.
         notified = notify({ ...pomodoro, message }, options);
       }

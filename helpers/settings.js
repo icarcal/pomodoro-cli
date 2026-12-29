@@ -23,6 +23,7 @@ const RULES = {
   shortBreak: MINUTES,
   longBreak: MINUTES,
   rounds: { isValid: isPositiveInteger, expected: 'a whole number, 1 or more' },
+  goal: { isValid: isPositiveInteger, expected: 'a whole number of pomodoros per day, 1 or more' },
   color: {
     isValid: (value, { isColor }) => isText(value) && (!isColor || isColor(value)),
     expected: 'the name of a color, such as "red", or two, such as "green,gray"',
