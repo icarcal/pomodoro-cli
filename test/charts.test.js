@@ -188,7 +188,7 @@ describe('showStats', () => {
     const end = new Date();
     const { code, stdout, stderr } = await run({ csv: true }, `${record(end, 'a')}broken\n`);
     assert.equal(code, 0);
-    assert.equal(stdout, `end,minutes,task\n${end.toISOString()},25,a\n`);
+    assert.equal(stdout, `\uFEFFend,minutes,task\n${end.toISOString()},25,a\n`);
     assert.match(stderr, /Ignored 1 invalid line/);
   });
 

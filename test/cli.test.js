@@ -143,6 +143,22 @@ describe('cli', { concurrency: 4 }, () => {
     assert.doesNotMatch(third.notifications[0].message, /daily goal/);
   });
 
+  it('does not repeat the goal message when another timer got there first', async () => {
+    const line = `${JSON.stringify({ end: new Date().toISOString(), minutes: 25 })}\n`;
+    const { notifications } = await runCli([], {
+      ...settings({ work: 1, sound: false, goal: 1 }),
+      env: { SPEED: '30' },
+      onStart: (_child, home) => setTimeout(() => fs.appendFileSync(path.join(home, '.pomodoro-history.jsonl'), line), 1000),
+    });
+    assert.doesNotMatch(notifications[0].message, /daily goal/);
+  });
+
+  it('ignores the goal when the history is off', async () => {
+    const { code, notifications } = await runCli([], settings({ work: 1, sound: false, goal: 1, history: false }));
+    assert.strictEqual(code, 0);
+    assert.doesNotMatch(notifications[0].message, /daily goal/);
+  });
+
   it('starts a task from the list', async () => {
     const files = { '.pomodoro-tasks.json': JSON.stringify({ nextId: 2, tasks: [{ id: 1, name: 'email' }] }) };
     const { history } = await runCli(['-t', '1', '--no-sound', '--task', '1'], { files });
